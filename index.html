@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disposio Fahrer-App Demo</title>
+<meta name="claude:search" content="Klickbare Web-Demo einer Fahrer-App für Speditionen: Touren ansehen, Fahrt starten, Stopps abarbeiten, Ablieferung mit Unterschrift dokumentieren, Schäden und Tankvorgänge melden und mit der Disposition chatten. Die App läuft in einem Handy-Rahmen mit Beispieldaten, daneben zeigt ein Bereich, was die Disposition live sieht. Ähnlich einer Android-App-Vorschau oder einem interaktiven Prototyp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+<style>
+:root{color-scheme:light dark;--blau:#263749;--bg:#F4F5F9;--rand:#D5D9E0;--ink:#1F2933;--leise:#6B7280;--box:#F0F1F3;--rot:#C62828;--err:#B3261E;--page:#14202b;--pink:#e7ecf2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--pink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+.i{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;user-select:none;vertical-align:middle}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #6a9ad0;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:start}
+.stage{position:sticky;top:20px}
+.phone{width:390px;height:min(844px,calc(100dvh - 40px));min-height:640px;border-radius:46px;background:#0b1117;padding:11px;box-shadow:0 30px 80px #0008,inset 0 0 0 2px #2b3642}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:14px;line-height:1.43}
+.sbar{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:13px;font-weight:600;background:#fff;color:var(--ink)}
+.sbar .i{font-size:16px}
+@media (max-width:899px){
+ .wrap{display:block;padding:0}
+ .stage{position:static}
+ .phone{width:100%;height:100dvh;min-height:0;border-radius:0;padding:0;box-shadow:none;background:none}
+ .screen{border-radius:0}
+ .sbar{display:none}
+}
+</style>
+<main class="wrap">
+<div class="stage"><div class="phone"><div class="screen" id="screen"><div class="sbar"><span id="clock">12:00</span><span><span class="i">signal_cellular_alt</span> <span class="i">wifi</span> <span class="i">battery_5_bar</span></span></div><div id="app" style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative"></div></div></div></div>
+
+<style>
+.panel h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:8px 0 12px;font-weight:800;color:#fff;letter-spacing:-.01em}
+.panel .lead{font-size:17px;max-width:62ch;color:#c4cfdb;margin:0 0 22px}
+.panel h2{font-size:15px;font-weight:700;color:#fff;margin:0 0 10px}
+.box{background:#1d2c3a;border:1px solid #2c3e50;border-radius:10px;padding:18px;margin-bottom:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pbtn{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #3d5368;background:#253748;color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.pbtn:hover{background:#2e4459}
+.pbtn.on{background:#c62828;border-color:#c62828}
+.sw2{display:flex;align-items:center;gap:12px;min-height:44px}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:1150px){.cols{grid-template-columns:minmax(0,1fr)}}
+.map{width:100%;height:auto;display:block;background:#15222e;border-radius:8px}
+.gpsline{font-size:14px;color:#c4cfdb;margin-top:8px}
+.feed{list-style:none;margin:0;padding:0;font-size:14px}
+.feed li{padding:8px 0;border-top:1px solid #2c3e50;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
+.feed li:first-child{border-top:0}
+.feed time{color:#8ea2b5;font-variant-numeric:tabular-nums}
+.feed .neu{color:#fff}
+.steps{margin:0;padding-left:20px;color:#c4cfdb;font-size:15px}
+.steps li{margin:4px 0}
+.steps b{color:#fff;font-weight:600}
+.note{font-size:13px;color:#8ea2b5;margin:10px 0 0}
+@media (max-width:899px){.panel{padding:24px 16px 48px}}
+</style>
+<section class="panel" id="panel">
+<h1>Disposio Fahrer-App</h1>
+<p class="lead">Web-Demo der Fahrer-App aus Sprint 2. Die App läuft hier direkt im Browser, mit denselben Screens, Texten und Abläufen wie auf dem Handy. Rechts sieht man, was dabei bei der Disposition ankommt.</p>
+<div class="box">
+<h2>Demo steuern</h2>
+<div class="ctl">
+<label class="sw2"><span class="msw"><input type="checkbox" id="offline"><span></span></span> Kein Netz (Offline-Modus)</label>
+<button class="pbtn" id="nachricht"><span class="i">support_agent</span> Nachricht der Disposition</button>
+<button class="pbtn" id="reset"><span class="i">restart_alt</span> Demo zurücksetzen</button>
+</div>
+<p class="note">Alle Firmen, Touren und Personen sind Beispieldaten. Es wird nichts an einen Server gesendet, Eingaben bleiben nur in diesem Browserfenster.</p>
+</div>
+<div class="cols">
+<div class="box">
+<h2>Was die Disposition sieht</h2>
+<svg class="map" id="map" viewBox="0 0 360 230" role="img" aria-label="Schematische Karte der aktiven Tour"></svg>
+<div class="gpsline" id="gpsline"></div>
+</div>
+<div class="box">
+<h2>Meldungen an die Disposition</h2>
+<ul class="feed" id="feed"></ul>
+</div>
+</div>
+<div class="box">
+<h2>Zum Ausprobieren</h2>
+<ol class="steps">
+<li><b>Anmelden</b> – die Zugangsdaten sind schon eingetragen.</li>
+<li>Tour <b>T-2026-0412</b> öffnen und <b>Fahrt starten</b> (Kilometerstand eingeben). Das GPS läuft los, der LKW bewegt sich auf der Karte.</li>
+<li>Beim nächsten Stopp <b>Angekommen</b>, dann <b>Stopp abschließen</b>. Beim 2. Stopp im Stopp <b>Ablieferung dokumentieren</b> und unterschreiben lassen.</li>
+<li>Im <b>Chat</b> eine Schnellantwort wie „Stehe im Stau“ senden – die Disposition antwortet.</li>
+<li>Unter <b>Profil</b> die App-Sprache auf <b>Polski</b> stellen: Nachrichten der Disposition erscheinen übersetzt, „Original anzeigen“ zeigt den deutschen Text.</li>
+<li><b>Kein Netz</b> einschalten, einen <b>Schaden</b> melden und unter <b>Übertragung</b> nachsehen. Netz wieder an: alles wird nachgesendet.</li>
+</ol>
+</div>
+</section>
+</main>
+
+<style>
+/* ---------- App (Flutter Material 3 nachgebaut) ---------- */
+.bar{height:56px;flex:none;background:#fff;display:flex;align-items:center;gap:4px;padding:0 8px 0 4px;border-bottom:1px solid #e6e8ec}
+.bar h2{margin:0 0 0 12px;font-size:16px;font-weight:700;letter-spacing:.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .two{line-height:1.2}.bar .two small{display:block;font-size:12px;font-weight:400;color:var(--leise);letter-spacing:0}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.ib:hover{background:#0000000d}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0}
+.pad{padding:16px}
+.h{font-size:24px;font-weight:700;line-height:1.3;margin:0}
+.muted{color:var(--leise)}
+.b6{font-weight:600}.b7{font-weight:700}
+.gap{height:12px}.gap8{height:8px}.gap4{height:4px}
+.card{background:#fff;border:1px solid var(--rand);border-radius:4px;margin:6px 0}
+.card.p{padding:16px}
+.card.tap{cursor:pointer;display:block;width:100%;text-align:left;color:inherit;font:inherit}
+.card.tap:hover{background:#fafbfc}
+.row{display:flex;gap:8px;align-items:center}
+.row>.grow{flex:1}
+.badge{padding:3px 8px;border-radius:4px;border:1px solid var(--rand);font-size:12px;font-weight:600;background:#fff;color:var(--blau);white-space:nowrap}
+.badge.a{background:var(--blau);border-color:var(--blau);color:#fff}
+.badge.e{background:var(--box);color:var(--leise)}
+.status{padding:12px;background:var(--box);border-left:3px solid var(--blau);font-weight:600}
+.btn{min-height:52px;border-radius:4px;border:0;background:var(--blau);color:#fff;font-weight:500;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:0 16px;letter-spacing:.1px}
+.btn.big{min-height:64px;font-size:18px;font-weight:700}
+.btn.o{background:#fff;color:var(--ink);border:1px solid var(--rand)}
+.btn.t{background:none;color:var(--blau);min-height:44px}
+.btn:disabled{background:#1f29331f;color:#1f293961;border-color:#1f29331f;cursor:default}
+.btn.o:disabled{background:#fff;border-color:#1f29331f}
+.btn.t:disabled{background:none}
+.btn .i{font-size:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{min-height:76px;flex-direction:column;gap:4px;font-weight:600}
+.tile .i{font-size:24px}
+.eta{font-weight:700;color:var(--blau)}.eta.late{color:var(--rot)}.eta.big{font-size:16px}
+.li{display:flex;gap:16px;align-items:center;padding:8px 16px 8px 16px;cursor:pointer;width:100%;border:0;background:#fff;text-align:left;color:inherit;font:inherit;border-radius:4px}
+.li:hover{background:#fafbfc}
+.av{width:28px;height:28px;border-radius:50%;background:var(--box);display:grid;place-items:center;font-size:12px;flex:none}
+.av.l{width:40px;height:40px;background:#e3e8ef;color:var(--blau)}
+.li .t1{font-size:16px}.li .t2{color:var(--leise);font-size:14px}
+.zl{display:grid;grid-template-columns:130px minmax(0,1fr);padding:2px 0}
+.zl span:first-child{color:var(--leise)}
+.sec{font-weight:700;margin:8px 0 0}
+.warn{display:flex;gap:4px;align-items:center;font-weight:700;margin-top:4px}.warn .i{color:#f59e0b;font-size:18px}
+/* Felder */
+.fld{position:relative;display:block;margin-top:6px}
+.fld>span{position:absolute;left:12px;top:-9px;font-size:12px;background:linear-gradient(transparent 50%,#fff 50%);padding:0 4px;color:#44474e;z-index:1;pointer-events:none}
+.fld input,.fld select,.fld textarea{width:100%;font:inherit;font-size:16px;padding:16px 14px;border:1px solid var(--rand);border-radius:4px;background:#fff;color:var(--ink);outline:none}
+.fld textarea{resize:vertical;min-height:110px}
+.fld select{appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M7 10l5 5 5-5z' fill='%2344474e'/%3E%3C/svg%3E") no-repeat right 10px center}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border:2px solid var(--blau);padding:15px 13px}
+.fld input:focus+.ib{}
+.fld .sfx{position:absolute;right:4px;top:50%;transform:translateY(-50%)}
+.fld.bad input,.fld.bad select,.fld.bad textarea{border-color:var(--err)}
+.help{font-size:12px;color:var(--leise);padding:4px 16px 0}
+.err{color:var(--err)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #74777f;border-radius:20px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:#fff;color:var(--ink);font-weight:500;display:flex;gap:6px;align-items:center;justify-content:center}
+.seg button+button{border-left:1px solid #74777f}
+.seg button.on{background:#d6e3f7}
+.seg .i{font-size:18px}
+/* Switch */
+.msw{position:relative;display:inline-block;width:52px;height:32px;flex:none}
+.msw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.msw span{position:absolute;inset:0;border-radius:16px;background:#e1e2e8;border:2px solid #74777f;transition:.15s}
+.msw span::after{content:'';position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:#74777f;transition:.15s}
+.msw input:checked+span{background:var(--blau);border-color:var(--blau)}
+.msw input:checked+span::after{left:22px;top:2px;width:24px;height:24px;background:#fff}
+.msw input:focus-visible+span{outline:2px solid #6a9ad0;outline-offset:2px}
+.swrow{display:flex;gap:16px;align-items:center;padding:8px 0}
+.swrow .grow{flex:1}
+/* Navigation */
+.nav{height:80px;flex:none;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #e6e8ec}
+.nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:#44474e}
+.nav .pill{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative}
+.nav .on .pill{background:var(--box)}
+.nav .on{color:var(--ink);font-weight:700}
+.nb{position:absolute;top:0;left:36px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--err);color:#fff;font-size:11px;line-height:16px;font-weight:500}
+.cnt{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--err);color:#fff;font-size:12px;line-height:20px;text-align:center;display:inline-block}
+/* Fotos */
+.fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.fotos .th{position:relative;width:72px;height:72px;border-radius:4px;overflow:hidden;border:1px solid var(--rand)}
+.fotos img{width:100%;height:100%;object-fit:cover}
+.fotos .th button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:#000a;color:#fff;display:grid;place-items:center}
+.fotos .th .i{font-size:16px}
+.fbtn{position:relative;overflow:hidden}
+.fbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+/* Unterschrift */
+.sig{width:100%;height:170px;background:#fff;border:1px solid var(--rand);border-radius:4px;touch-action:none;display:block;cursor:crosshair}
+/* Chat */
+.msgs{padding:8px 12px}
+.bl{max-width:80%;margin:4px 0;padding:8px 12px 6px;border-radius:12px 12px 12px 2px;background:#fff;border:1px solid var(--rand);font-size:15px;width:fit-content}
+.bl.me{margin-left:auto;background:var(--blau);color:#fff;border:0;border-radius:12px 12px 2px 12px}
+.bl .ft{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:11px;color:var(--leise);margin-top:2px}
+.bl.me .ft{color:#ffffffb3}
+.bl .ft .i{font-size:14px}
+.bl .ft .read{color:#80d8ff}
+.bl .tools{display:flex;gap:6px;align-items:center;margin-top:2px}
+.lnk{border:0;background:none;color:var(--blau);font-size:12px;font-weight:600;padding:4px 0;text-decoration:underline}
+.vl{border:0;background:none;padding:2px;color:var(--leise)}
+.vl .i{font-size:20px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid #74777f;background:#fff;color:var(--ink);font-size:14px;font-weight:500}
+.cin{display:flex;align-items:flex-end;gap:4px;padding:0 4px 8px 12px}
+.cin textarea{flex:1;font:inherit;font-size:16px;border:1px solid var(--rand);border-radius:4px;padding:12px;resize:none;max-height:120px;background:#fff;color:var(--ink)}
+.cfoot{flex:none;background:var(--bg);border-top:1px solid #e6e8ec}
+/* Dialog, Snackbar */
+.scrim{position:absolute;inset:0;background:#0007;display:grid;place-items:center;padding:24px;z-index:20}
+.dlg{background:#f4f5fa;border-radius:28px;padding:24px;width:100%;max-width:340px;max-height:100%;overflow:auto;box-shadow:0 10px 30px #0005}
+.dlg h3{margin:0 0 16px;font-size:24px;font-weight:400;line-height:1.3}
+.dlg p{margin:0 0 12px;color:#44474e}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
+.dlg .acts .btn{width:auto;min-height:40px;border-radius:20px;padding:0 20px}
+.dlg .acts .btn.t{padding:0 12px}
+.snack{position:absolute;left:12px;right:12px;bottom:92px;background:#2f3036;color:#f1f0f7;border-radius:4px;padding:14px 16px;font-size:14px;z-index:30;box-shadow:0 4px 12px #0004;animation:up .2s}
+.snack.low{bottom:12px}
+@keyframes up{from{transform:translateY(20px);opacity:0}}
+.login{flex:1;overflow:auto;display:flex;align-items:center}
+.login>div{width:100%;padding:24px}
+.logo{text-align:center;font-size:28px;font-weight:800;letter-spacing:2px;color:var(--blau);margin:0 0 32px}
+.pausebig{font-size:120px;color:var(--blau);display:block;text-align:center;margin:24px 0 8px}
+.spin{width:22px;height:22px;border:2.5px solid #fff6;border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ok{display:flex;gap:8px;align-items:center;color:#2e7d32;font-weight:600}
+</style>
+
+<script>
+{
+const T = {"de": {"kennung": "Unternehmenskennung *", "email": "E-Mail-Adresse *", "passwort": "Passwort *", "sprache": "Sprache *", "anmelden": "Anmelden", "passwort_vergessen": "Passwort vergessen?", "passwort_vergessen_text": "Bitte wende dich an den Kundenadmin deines Unternehmens.", "ok": "OK", "pflichtfelder": "Bitte alle Pflichtfelder ausfüllen.", "anmeldung_fehlgeschlagen": "Unternehmenskennung, E-Mail oder Passwort ist falsch.", "konto_deaktiviert": "Dein Konto ist deaktiviert. Bitte wende dich an deinen Kundenadmin.", "firma_gesperrt": "Dein Unternehmen ist bei Disposio zurzeit gesperrt.", "kein_fahrerkonto": "Dieses Konto ist kein Fahrerkonto.", "server_nicht_erreichbar": "Server nicht erreichbar. Bitte Internetverbindung prüfen.", "unbekannter_fehler": "Unbekannter Fehler. Bitte später erneut versuchen.", "tab_touren": "Touren", "tab_chat": "Chat", "tab_uebertragung": "Übertragung", "tab_profil": "Profil", "touren_titel": "Meine Touren", "chat_titel": "Chat mit Disposition", "keine_chats": "Noch keine Chats. In einer Tour kannst du über „Disposition kontaktieren“ schreiben.", "chats_laden_fehlgeschlagen": "Chats konnten nicht geladen werden.", "keine_nachrichten": "Noch keine Nachrichten.", "du": "Du", "nachricht_eingeben": "Nachricht schreiben …", "senden": "Senden", "original_anzeigen": "Original anzeigen", "uebersetzung_anzeigen": "Übersetzung anzeigen", "wartet_auf_netz": "Wartet auf Verbindung", "nachricht_nicht_gesendet": "Nachricht nicht gesendet:", "chat_geschlossen": "Dieser Chat ist geschlossen. Schreiben ist nicht mehr möglich.", "chat_nicht_gefunden": "Chat nicht gefunden.", "kein_disponent": "Der Tour ist kein Disponent zugewiesen. Bitte die Disposition anrufen.", "schnell_stau": "Stehe im Stau", "schnell_gleich_da": "Bin gleich da", "schnell_kunde_nicht_da": "Kunde nicht da", "schnell_verspaetung": "Verspätung ca. 15 Min.", "vorlesen": "Vorlesen", "vorlesen_ansage": "Nachricht von der Disposition:", "nachrichten_vorlesen": "Nachrichten vorlesen", "nachrichten_vorlesen_hinweis": "Neue Nachrichten der Disposition während der Fahrt automatisch vorlesen", "benachrichtigungen": "Benachrichtigungen", "benachrichtigungen_hinweis": "Bei neuen Nachrichten der Disposition und neuen Touren benachrichtigen", "benachrichtigungen_nicht_verfuegbar": "Benachrichtigungen sind in dieser App-Version nicht eingerichtet", "benachrichtigung_kanal": "Nachrichten und Touren der Disposition", "uebertragung_titel": "Übertragungen", "tanken": "Tanken", "schaden": "Schaden", "keine_touren": "Keine Touren für heute und die nächsten 7 Tage.", "touren_laden_fehlgeschlagen": "Touren konnten nicht geladen werden.", "heute": "Heute", "stopps": "Stopps", "naechster_stopp": "Nächster Stopp", "status_geplant": "Geplant", "status_zugewiesen": "Zugewiesen", "status_unterwegs": "Unterwegs", "status_pausiert": "Pause", "status_abgeschlossen": "Abgeschlossen", "stopp_offen": "Offen", "stopp_angekommen": "Angekommen", "stopp_entladen": "Entladen", "stopp_erledigt": "Erledigt", "tour": "Tour", "fahrzeug": "Fahrzeug", "bereit_gps_aus": "Bereit · GPS aus", "fahrt_starten": "Fahrt starten", "fahrt_fortsetzen": "Fahrt fortsetzen", "naechste_zustellung": "Nächste Zustellung", "naechste_abholung": "Nächste Abholung", "zeitfenster": "Zeitfenster", "stopp_oeffnen": "Stopp öffnen", "angekommen": "Angekommen", "entladen": "Entladen", "pause": "Pause", "problem_melden": "Problem melden", "stopp_abschliessen": "Stopp abschließen", "tour_abschliessen": "Tour abschließen", "tour_abschliessen_frage": "Tour jetzt abschließen?", "offene_stopps_frage": "Diese Stopps sind noch nicht erledigt:", "trotzdem_abschliessen": "Trotzdem abschließen", "tour_beendet": "Tour abgeschlossen.", "alle_stopps_erledigt": "Alle Stopps erledigt.", "alle_stopps": "Alle Stopps", "sicherer_stand": "Nur im sicheren Stand bedienen.", "tour_laden_fehlgeschlagen": "Tour konnte nicht geladen werden.", "gemeldet": "Gemeldet.", "tour_nicht_gefunden": "Tour nicht gefunden oder nicht dir zugewiesen.", "stopp_nicht_gefunden": "Stopp nicht gefunden.", "status_ungueltig": "Das passt nicht zum aktuellen Status. Bitte neu laden.", "kein_fahrzeug": "Der Tour ist kein Fahrzeug zugewiesen. Bitte die Disposition kontaktieren.", "andere_tour_aktiv": "Du hast schon eine aktive Tour. Bitte erst diese abschließen.", "tour_nicht_unterwegs": "Bitte zuerst die Fahrt starten oder fortsetzen.", "aktion_ungueltig": "Unbekannte Aktion.", "eingabe_ungueltig": "Bitte Eingaben prüfen.", "gps_benachrichtigung": "Standort wird an die Disposition übertragen", "gps_kanal": "Standortübertragung", "unterwegs_gps_an": "Unterwegs · GPS an", "unterwegs_gps_aus": "Unterwegs · GPS aus", "pause_gps_pausiert": "Pause · GPS pausiert", "gps_hinweis_titel": "Standort während der Fahrt", "gps_hinweis": "Solange die Tour unterwegs ist, überträgt Disposio deinen Standort an die Disposition. In der Pause und nach Tourende wird nichts übertragen. Android fragt gleich nach der Berechtigung.", "weiter": "Weiter", "gps_nicht_gestartet": "GPS konnte nicht gestartet werden. Bitte Standort und Berechtigung prüfen.", "eta": "ETA", "verspaetet": "verspätet", "fahrt_pausiert": "Fahrt pausiert", "pause_seit": "Pause seit", "uebertragung_unterbrochen": "Standortübertragung unterbrochen", "disposition_kontaktieren": "Disposition kontaktieren", "abschlussbemerkung": "Abschlussbemerkung (optional)", "ausstehende_uebertragungen": "Ausstehende Übertragungen:", "jetzt_senden": "Jetzt senden", "tour_beenden": "Tour beenden", "offene_stopps_warnung": "Diese Stopps sind noch nicht erledigt. Sie bleiben beim Beenden offen:", "offene_stopps": "Es gibt noch offene Stopps. Bitte Liste prüfen und erneut beenden.", "uebertragung_offen": "Noch nicht alle Standorte übertragen. Bitte Internet prüfen und erneut senden.", "alles_uebertragen": "Alles übertragen.", "tour_nicht_beendbar": "Die Tour kann in diesem Status nicht beendet werden.", "berechtigungen_fehler": "Einstellungen konnten nicht geöffnet werden.", "stoppdetails": "Stoppdetails", "adresse": "Adresse", "auftraege": "Aufträge", "keine_auftraege": "Keine Aufträge an diesem Stopp.", "art_abholung": "Abholung", "art_zustellung": "Zustellung", "art_kombiniert": "Abholung + Zustellung", "geplante_ankunft": "Geplante Ankunft", "ankunft": "Ankunft", "abfahrt": "Abfahrt", "gewicht": "Gewicht", "gefahrgut": "Gefahrgut", "temperatur": "Temperatur", "ansprechpartner": "Ansprechpartner", "equipment": "Lade-/Entladehilfe", "avisierung": "Avisierung erforderlich", "referenz": "Referenz", "navigation_oeffnen": "Navigation öffnen", "navigation_fehler": "Navigation konnte nicht geöffnet werden.", "ablieferung_dokumentieren": "Ablieferung dokumentieren", "problem_zustellung": "Problem bei der Zustellung", "zur_tour": "Zur Tour", "bezug": "Bezug *", "ganze_tour": "Ganze Tour", "art": "Art *", "problem_stau": "Stau", "problem_panne": "Panne", "problem_kunde": "Kunde nicht da", "problem_adresse": "Adresse falsch", "problem_ware": "Ware beschädigt", "problem_sonstiges": "Sonstiges", "beschreibung": "Beschreibung *", "dauer": "Geschätzte Dauer (Min.)", "dauer_ungueltig": "Dauer bitte als Zahl von 1 bis 1440.", "fahrzeugschaden": "Fahrzeugschaden erfassen", "problem_gemeldet": "Problem gemeldet.", "profil": "Profil", "firma": "Firma", "fuehrerscheinklasse": "Führerscheinklasse", "verfuegbarkeit": "Verfügbarkeit", "verfuegbar": "Verfügbar", "nicht_verfuegbar": "Nicht verfügbar", "urlaub": "Urlaub", "app_sprache": "App-Sprache", "sprache_uebernehmen": "Sprache übernehmen", "sprache_gespeichert": "Sprache gespeichert.", "berechtigungen": "Android-Berechtigungen öffnen", "uebertragungen_ansehen": "Übertragungen ansehen", "abmelden": "Abmelden", "abmelden_frage": "Möchtest du dich wirklich abmelden?", "abbrechen": "Abbrechen", "laden_fehlgeschlagen": "Profil konnte nicht geladen werden.", "erneut_versuchen": "Erneut versuchen", "verbindung": "Verbindung", "nicht_getestet": "Noch nicht getestet", "verbindung_testen": "Verbindung testen", "teste": "Teste …", "verbindung_ok": "API und Datenbank erreichbar", "verbindung_db": "API erreichbar, Datenbank:", "verbindung_fehler": "API nicht erreichbar", "kamera": "Kamera", "galerie": "Galerie", "kamera_fehler": "Foto konnte nicht aufgenommen werden.", "ablieferung_titel": "Ablieferung", "ohne_netz_hinweis": "Kein Netz: Daten aus der geladenen Tour. Der Nachweis wird später gesendet.", "keine_zustellungen": "An diesem Stopp gibt es keine Zustellung.", "bemerkung": "Bemerkung (optional)", "fotos_ware": "Fotos der Ware", "lieferschein_foto": "Lieferschein (Foto)", "weiter_zum_empfang": "Weiter zum Empfang", "soll": "Soll", "schon_nachgewiesen": "Schon gesendet", "abgeliefert_anzahl": "Abgeliefert (Anzahl) *", "ausnahmegrund": "Ausnahmegrund *", "anzahl_ungueltig": "Anzahl bitte als Zahl von 0 bis", "ausnahmegrund_fehlt": "Bei einer Teilmenge bitte einen Ausnahmegrund wählen.", "grund_beschaedigt": "Beschädigt", "grund_fehlmenge": "Fehlmenge", "grund_verweigert": "Annahme verweigert", "grund_sonstiges": "Sonstiges", "empfang_titel": "Empfang bestätigen", "abgeliefert": "Abgeliefert", "empfaenger_nicht_anwesend": "Empfänger nicht anwesend", "empfaengername": "Name des Empfängers *", "unterschrift": "Unterschrift", "loeschen": "Löschen", "unterschrift_hinweis": "Ohne Unterschrift ist ein Foto Pflicht.", "abwesend_hinweis": "Bitte die abgestellte Ware fotografieren (Pflicht).", "foto_abstellort": "Foto vom Abstellort", "weitere_fotos": "Weitere Fotos", "fotos_aus_ablieferung": "Fotos aus der Ablieferung", "empfaenger_fehlt": "Bitte den Namen des Empfängers eintragen.", "foto_pflicht_abwesend": "Empfänger nicht anwesend: bitte mindestens ein Foto aufnehmen.", "unterschrift_oder_foto": "Bitte unterschreiben lassen oder ein Foto aufnehmen.", "ablieferung_abschliessen": "Ablieferung abschließen", "zurueck": "Zurück", "nachweis_gespeichert": "Nachweis gespeichert, wird übertragen.", "ablieferung_fertig": "Ablieferung gespeichert, Stopp abgeschlossen.", "stopp_nicht_abgeschlossen": "Stopp konnte nicht abgeschlossen werden, bitte später im Stopp abschließen.", "tanken_titel": "Tanken", "fahrzeug_unbekannt": "Fahrzeug wird beim Senden aus deiner Tour bestimmt.", "datum": "Datum", "aendern": "Ändern", "menge_liter": "Menge (Liter) *", "menge_kwh": "Menge (kWh) *", "kosten_eur": "Kosten (€) *", "kilometerstand": "Kilometerstand *", "letzter_stand": "Letzter Stand", "tankstelle": "Tankstelle *", "kraftstoff": "Kraftstoff *", "belegfoto": "Belegfoto", "grund_ohne_beleg": "Grund ohne Beleg *", "beleg_oder_grund": "Bitte den Beleg fotografieren oder einen Grund angeben.", "km_kleiner": "Der Kilometerstand ist kleiner als der letzte bekannte Stand.", "trotzdem_speichern": "Trotzdem speichern", "km_abfahrt": "Kilometerstand bei Abfahrt", "km_ende": "Kilometerstand bei Tourende *", "km_hinweis": "Bitte den aktuellen Kilometerstand vom Tacho eintragen.", "km_strecke": "Strecke", "km_ungueltig": "Bitte einen gültigen Kilometerstand eingeben.", "km_kleiner_start": "Der Kilometerstand ist kleiner als bei Abfahrt.", "km_sprung": "Der Kilometerstand ist mehr als 3.000 km höher als der letzte bekannte Stand. Bitte prüfen.", "speichern": "Speichern", "gespeichert_wird_uebertragen": "Gespeichert, wird übertragen.", "schaden_titel": "Schaden melden", "schadensart": "Schadensart *", "bauteil": "Bauteil *", "fahrbereit_frage": "Ist das Fahrzeug fahrbereit? *", "ja": "Ja", "nein": "Nein", "nicht_fahrbereit_hinweis": "Die Disposition wird automatisch per Chat informiert, sobald die Meldung übertragen ist.", "ort": "Ort", "ort_wird_bestimmt": "Standort wird bestimmt …", "ort_unbekannt": "Kein Standort", "gps_ort": "GPS-Ort", "ort_text": "Ort (optional, z. B. Rastplatz)", "ort_fehler": "Standort konnte nicht bestimmt werden.", "schadenfotos": "Fotos vom Schaden", "schaden_melden": "Schaden melden", "schaden_nicht_fahrbereit_gespeichert": "Gespeichert. Die Disposition wird informiert. Bitte zusätzlich anrufen, wenn es eilt.", "schaden_unfall": "Unfall", "schaden_steinschlag": "Steinschlag", "schaden_reifen": "Reifenschaden", "schaden_technik": "Technischer Defekt", "schaden_vandalismus": "Vandalismus", "schaden_sonstiges": "Sonstiges", "bauteil_karosserie": "Karosserie", "bauteil_scheibe": "Scheibe", "bauteil_reifen": "Reifen/Felge", "bauteil_beleuchtung": "Beleuchtung", "bauteil_spiegel": "Spiegel", "bauteil_motor": "Motor/Antrieb", "bauteil_bremsen": "Bremsen", "bauteil_aufbau": "Aufbau/Ladefläche", "bauteil_sonstiges": "Sonstiges", "uebertragung_erklaerung": "Alles wird zuerst auf dem Handy gespeichert und bei Netz automatisch gesendet.", "uebertragung_offen_allg": "Noch nicht alles übertragen. Es wird automatisch erneut versucht.", "status_wartet": "Wartet", "status_sendet": "Wird gesendet", "status_fehler": "Fehler", "erneut_senden": "Erneut senden", "verwerfen": "Verwerfen", "verwerfen_frage": "Diesen Eintrag (und seine Fotos) wirklich löschen? Er wird dann nicht übertragen.", "abmelden_offen": "Achtung, noch nicht übertragen (geht beim Abmelden verloren):", "w_nachweis": "Nachweis", "w_unterschrift": "Unterschrift zu", "w_foto": "Foto zu", "w_lieferschein": "Lieferschein zu", "w_tank": "Tankvorgang", "w_tankbeleg": "Tankbeleg", "w_schaden": "Schaden", "w_schadenfoto": "Schadenfoto", "w_chat": "Chat-Nachrichten", "w_gps": "GPS-Punkte", "auftrag_nicht_gefunden": "Auftrag nicht gefunden.", "anzahl_zu_hoch": "Mehr als die Soll-Anzahl ist nicht möglich.", "eigentuemer_nicht_gefunden": "Zugehöriger Eintrag nicht gefunden.", "datei_zu_gross": "Datei ist zu groß.", "dateityp_ungueltig": "Nur JPEG- oder PNG-Bilder.", "speicher_nicht_eingerichtet": "Bildspeicher beim Server noch nicht eingerichtet, wird später erneut versucht.", "hochladen_fehlgeschlagen": "Hochladen fehlgeschlagen, wird erneut versucht.", "datei_fehlt": "Bilddatei nicht mehr vorhanden."}, "en": {"kennung": "Company ID *", "email": "Email address *", "passwort": "Password *", "sprache": "Language *", "anmelden": "Sign in", "passwort_vergessen": "Forgot password?", "passwort_vergessen_text": "Please contact the customer admin of your company.", "ok": "OK", "pflichtfelder": "Please fill in all required fields.", "anmeldung_fehlgeschlagen": "Company ID, email or password is incorrect.", "konto_deaktiviert": "Your account is deactivated. Please contact your customer admin.", "firma_gesperrt": "Your company is currently blocked at Disposio.", "kein_fahrerkonto": "This account is not a driver account.", "server_nicht_erreichbar": "Server not reachable. Please check your internet connection.", "unbekannter_fehler": "Unknown error. Please try again later.", "tab_touren": "Tours", "tab_chat": "Chat", "tab_uebertragung": "Sync", "tab_profil": "Profile", "touren_titel": "My tours", "chat_titel": "Chat with dispatch", "keine_chats": "No chats yet. In a tour you can write via “Contact dispatch”.", "chats_laden_fehlgeschlagen": "Chats could not be loaded.", "keine_nachrichten": "No messages yet.", "du": "You", "nachricht_eingeben": "Write a message …", "senden": "Send", "original_anzeigen": "Show original", "uebersetzung_anzeigen": "Show translation", "wartet_auf_netz": "Waiting for connection", "nachricht_nicht_gesendet": "Message not sent:", "chat_geschlossen": "This chat is closed. Writing is no longer possible.", "chat_nicht_gefunden": "Chat not found.", "kein_disponent": "No dispatcher is assigned to this tour. Please call dispatch.", "schnell_stau": "Stuck in traffic", "schnell_gleich_da": "Almost there", "schnell_kunde_nicht_da": "Customer not there", "schnell_verspaetung": "Delay approx. 15 min.", "vorlesen": "Read aloud", "vorlesen_ansage": "Message from dispatch:", "nachrichten_vorlesen": "Read messages aloud", "nachrichten_vorlesen_hinweis": "Automatically read new messages from dispatch while driving", "benachrichtigungen": "Notifications", "benachrichtigungen_hinweis": "Notify me about new messages from dispatch and new tours", "benachrichtigungen_nicht_verfuegbar": "Notifications are not set up in this app version", "benachrichtigung_kanal": "Messages and tours from dispatch", "uebertragung_titel": "Transfers", "tanken": "Refuel", "schaden": "Damage", "keine_touren": "No tours for today and the next 7 days.", "touren_laden_fehlgeschlagen": "Tours could not be loaded.", "heute": "Today", "stopps": "stops", "naechster_stopp": "Next stop", "status_geplant": "Planned", "status_zugewiesen": "Assigned", "status_unterwegs": "On the road", "status_pausiert": "Break", "status_abgeschlossen": "Completed", "stopp_offen": "Open", "stopp_angekommen": "Arrived", "stopp_entladen": "Unloaded", "stopp_erledigt": "Done", "tour": "Tour", "fahrzeug": "Vehicle", "bereit_gps_aus": "Ready · GPS off", "fahrt_starten": "Start trip", "fahrt_fortsetzen": "Continue trip", "naechste_zustellung": "Next delivery", "naechste_abholung": "Next pickup", "zeitfenster": "Time window", "stopp_oeffnen": "Open stop", "angekommen": "Arrived", "entladen": "Unloaded", "pause": "Break", "problem_melden": "Report problem", "stopp_abschliessen": "Complete stop", "tour_abschliessen": "Complete tour", "tour_abschliessen_frage": "Complete the tour now?", "offene_stopps_frage": "These stops are not done yet:", "trotzdem_abschliessen": "Complete anyway", "tour_beendet": "Tour completed.", "alle_stopps_erledigt": "All stops done.", "alle_stopps": "All stops", "sicherer_stand": "Only operate when safely stopped.", "tour_laden_fehlgeschlagen": "Tour could not be loaded.", "gemeldet": "Reported.", "tour_nicht_gefunden": "Tour not found or not assigned to you.", "stopp_nicht_gefunden": "Stop not found.", "status_ungueltig": "This does not match the current status. Please reload.", "kein_fahrzeug": "No vehicle is assigned to this tour. Please contact dispatch.", "andere_tour_aktiv": "You already have an active tour. Please complete it first.", "tour_nicht_unterwegs": "Please start or continue the trip first.", "aktion_ungueltig": "Unknown action.", "eingabe_ungueltig": "Please check your input.", "gps_benachrichtigung": "Location is being shared with dispatch", "gps_kanal": "Location sharing", "unterwegs_gps_an": "On the road · GPS on", "unterwegs_gps_aus": "On the road · GPS off", "pause_gps_pausiert": "Break · GPS paused", "gps_hinweis_titel": "Location during the trip", "gps_hinweis": "While the tour is on the road, Disposio shares your location with dispatch. Nothing is shared during breaks or after the tour ends. Android will ask for permission next.", "weiter": "Continue", "gps_nicht_gestartet": "GPS could not be started. Please check location and permission.", "eta": "ETA", "verspaetet": "late", "fahrt_pausiert": "Trip paused", "pause_seit": "Break since", "uebertragung_unterbrochen": "Location sharing interrupted", "disposition_kontaktieren": "Contact dispatch", "abschlussbemerkung": "Closing remark (optional)", "ausstehende_uebertragungen": "Pending transfers:", "jetzt_senden": "Send now", "tour_beenden": "End tour", "offene_stopps_warnung": "These stops are not done yet. They stay open when you end the tour:", "offene_stopps": "There are still open stops. Please check the list and end again.", "uebertragung_offen": "Not all locations have been sent yet. Please check the internet and send again.", "alles_uebertragen": "Everything sent.", "tour_nicht_beendbar": "The tour cannot be ended in this status.", "berechtigungen_fehler": "Settings could not be opened.", "stoppdetails": "Stop details", "adresse": "Address", "auftraege": "Orders", "keine_auftraege": "No orders at this stop.", "art_abholung": "Pickup", "art_zustellung": "Delivery", "art_kombiniert": "Pickup + delivery", "geplante_ankunft": "Planned arrival", "ankunft": "Arrival", "abfahrt": "Departure", "gewicht": "Weight", "gefahrgut": "Dangerous goods", "temperatur": "Temperature", "ansprechpartner": "Contact", "equipment": "Loading equipment", "avisierung": "Advance notice required", "referenz": "Reference", "navigation_oeffnen": "Open navigation", "navigation_fehler": "Navigation could not be opened.", "ablieferung_dokumentieren": "Document delivery", "problem_zustellung": "Delivery problem", "zur_tour": "Back to tour", "bezug": "Relates to *", "ganze_tour": "Whole tour", "art": "Type *", "problem_stau": "Traffic jam", "problem_panne": "Breakdown", "problem_kunde": "Customer not there", "problem_adresse": "Wrong address", "problem_ware": "Goods damaged", "problem_sonstiges": "Other", "beschreibung": "Description *", "dauer": "Estimated duration (min)", "dauer_ungueltig": "Duration must be a number from 1 to 1440.", "fahrzeugschaden": "Record vehicle damage", "problem_gemeldet": "Problem reported.", "profil": "Profile", "firma": "Company", "fuehrerscheinklasse": "Licence class", "verfuegbarkeit": "Availability", "verfuegbar": "Available", "nicht_verfuegbar": "Not available", "urlaub": "On holiday", "app_sprache": "App language", "sprache_uebernehmen": "Apply language", "sprache_gespeichert": "Language saved.", "berechtigungen": "Open Android permissions", "uebertragungen_ansehen": "View transfers", "abmelden": "Sign out", "abmelden_frage": "Do you really want to sign out?", "abbrechen": "Cancel", "laden_fehlgeschlagen": "Profile could not be loaded.", "erneut_versuchen": "Try again", "verbindung": "Connection", "nicht_getestet": "Not tested yet", "verbindung_testen": "Test connection", "teste": "Testing …", "verbindung_ok": "API and database reachable", "verbindung_db": "API reachable, database:", "verbindung_fehler": "API not reachable", "kamera": "Camera", "galerie": "Gallery", "kamera_fehler": "Photo could not be taken.", "ablieferung_titel": "Delivery", "ohne_netz_hinweis": "No connection: data from the loaded tour. The proof will be sent later.", "keine_zustellungen": "There is no delivery at this stop.", "bemerkung": "Remark (optional)", "fotos_ware": "Photos of the goods", "lieferschein_foto": "Delivery note (photo)", "weiter_zum_empfang": "Continue to receipt", "soll": "Expected", "schon_nachgewiesen": "Already sent", "abgeliefert_anzahl": "Delivered (quantity) *", "ausnahmegrund": "Exception reason *", "anzahl_ungueltig": "Quantity must be a number from 0 to", "ausnahmegrund_fehlt": "For a partial quantity please choose an exception reason.", "grund_beschaedigt": "Damaged", "grund_fehlmenge": "Shortage", "grund_verweigert": "Acceptance refused", "grund_sonstiges": "Other", "empfang_titel": "Confirm receipt", "abgeliefert": "Delivered", "empfaenger_nicht_anwesend": "Recipient not present", "empfaengername": "Recipient name *", "unterschrift": "Signature", "loeschen": "Clear", "unterschrift_hinweis": "Without a signature a photo is required.", "abwesend_hinweis": "Please take a photo of the goods left behind (required).", "foto_abstellort": "Photo of drop-off location", "weitere_fotos": "More photos", "fotos_aus_ablieferung": "Photos from delivery", "empfaenger_fehlt": "Please enter the recipient’s name.", "foto_pflicht_abwesend": "Recipient not present: please take at least one photo.", "unterschrift_oder_foto": "Please get a signature or take a photo.", "ablieferung_abschliessen": "Complete delivery", "zurueck": "Back", "nachweis_gespeichert": "Proof saved, will be sent.", "ablieferung_fertig": "Delivery saved, stop completed.", "stopp_nicht_abgeschlossen": "The stop could not be completed, please complete it later in the stop.", "tanken_titel": "Refuel", "fahrzeug_unbekannt": "The vehicle is taken from your tour when sending.", "datum": "Date", "aendern": "Change", "menge_liter": "Quantity (litres) *", "menge_kwh": "Quantity (kWh) *", "kosten_eur": "Cost (€) *", "kilometerstand": "Odometer (km) *", "letzter_stand": "Last reading", "tankstelle": "Fuel station *", "kraftstoff": "Fuel *", "belegfoto": "Receipt photo", "grund_ohne_beleg": "Reason for no receipt *", "beleg_oder_grund": "Please take a photo of the receipt or give a reason.", "km_kleiner": "The odometer reading is lower than the last known reading.", "trotzdem_speichern": "Save anyway", "km_abfahrt": "Odometer at departure", "km_ende": "Odometer at end of tour *", "km_hinweis": "Please enter the current odometer reading.", "km_strecke": "Distance", "km_ungueltig": "Please enter a valid odometer reading.", "km_kleiner_start": "The odometer reading is lower than at departure.", "km_sprung": "The odometer reading is more than 3,000 km higher than the last known reading. Please check.", "speichern": "Save", "gespeichert_wird_uebertragen": "Saved, will be sent.", "schaden_titel": "Report damage", "schadensart": "Type of damage *", "bauteil": "Part *", "fahrbereit_frage": "Is the vehicle roadworthy? *", "ja": "Yes", "nein": "No", "nicht_fahrbereit_hinweis": "Dispatch is informed automatically via chat as soon as the report has been sent.", "ort": "Location", "ort_wird_bestimmt": "Determining location …", "ort_unbekannt": "No location", "gps_ort": "GPS location", "ort_text": "Location (optional, e.g. rest area)", "ort_fehler": "Location could not be determined.", "schadenfotos": "Photos of the damage", "schaden_melden": "Report damage", "schaden_nicht_fahrbereit_gespeichert": "Saved. Dispatch will be informed. Please also call if it is urgent.", "schaden_unfall": "Accident", "schaden_steinschlag": "Stone chip", "schaden_reifen": "Tyre damage", "schaden_technik": "Technical defect", "schaden_vandalismus": "Vandalism", "schaden_sonstiges": "Other", "bauteil_karosserie": "Body", "bauteil_scheibe": "Window", "bauteil_reifen": "Tyre/rim", "bauteil_beleuchtung": "Lights", "bauteil_spiegel": "Mirror", "bauteil_motor": "Engine/drive", "bauteil_bremsen": "Brakes", "bauteil_aufbau": "Body/loading area", "bauteil_sonstiges": "Other", "uebertragung_erklaerung": "Everything is saved on the phone first and sent automatically when there is a connection.", "uebertragung_offen_allg": "Not everything has been sent yet. It will be retried automatically.", "status_wartet": "Waiting", "status_sendet": "Sending", "status_fehler": "Error", "erneut_senden": "Send again", "verwerfen": "Discard", "verwerfen_frage": "Really delete this entry (and its photos)? It will not be sent.", "abmelden_offen": "Warning, not sent yet (lost when signing out):", "w_nachweis": "Proof", "w_unterschrift": "Signature for", "w_foto": "Photo for", "w_lieferschein": "Delivery note for", "w_tank": "Refuelling", "w_tankbeleg": "Fuel receipt", "w_schaden": "Damage", "w_schadenfoto": "Damage photo", "w_chat": "Chat messages", "w_gps": "GPS points", "auftrag_nicht_gefunden": "Order not found.", "anzahl_zu_hoch": "More than the expected quantity is not possible.", "eigentuemer_nicht_gefunden": "Related entry not found.", "datei_zu_gross": "File is too large.", "dateityp_ungueltig": "Only JPEG or PNG images.", "speicher_nicht_eingerichtet": "Image storage not set up on the server yet, will be retried later.", "hochladen_fehlgeschlagen": "Upload failed, will be retried.", "datei_fehlt": "Image file no longer exists."}, "pl": {"kennung": "Identyfikator firmy *", "email": "Adres e-mail *", "passwort": "Hasło *", "sprache": "Język *", "anmelden": "Zaloguj się", "passwort_vergessen": "Nie pamiętasz hasła?", "passwort_vergessen_text": "Skontaktuj się z administratorem klienta w swojej firmie.", "ok": "OK", "pflichtfelder": "Wypełnij wszystkie wymagane pola.", "anmeldung_fehlgeschlagen": "Identyfikator firmy, e-mail lub hasło są nieprawidłowe.", "konto_deaktiviert": "Twoje konto jest dezaktywowane. Skontaktuj się z administratorem klienta.", "firma_gesperrt": "Twoja firma jest obecnie zablokowana w Disposio.", "kein_fahrerkonto": "To konto nie jest kontem kierowcy.", "server_nicht_erreichbar": "Serwer niedostępny. Sprawdź połączenie z internetem.", "unbekannter_fehler": "Nieznany błąd. Spróbuj ponownie później.", "tab_touren": "Trasy", "tab_chat": "Czat", "tab_uebertragung": "Transmisja", "tab_profil": "Profil", "touren_titel": "Moje trasy", "chat_titel": "Czat z dyspozytornią", "keine_chats": "Brak czatów. W trasie możesz napisać przez „Skontaktuj się z dyspozytornią”.", "chats_laden_fehlgeschlagen": "Nie udało się wczytać czatów.", "keine_nachrichten": "Brak wiadomości.", "du": "Ty", "nachricht_eingeben": "Napisz wiadomość …", "senden": "Wyślij", "original_anzeigen": "Pokaż oryginał", "uebersetzung_anzeigen": "Pokaż tłumaczenie", "wartet_auf_netz": "Czeka na połączenie", "nachricht_nicht_gesendet": "Wiadomość nie została wysłana:", "chat_geschlossen": "Ten czat jest zamknięty. Pisanie nie jest już możliwe.", "chat_nicht_gefunden": "Nie znaleziono czatu.", "kein_disponent": "Do trasy nie przypisano dyspozytora. Zadzwoń do dyspozytorni.", "schnell_stau": "Stoję w korku", "schnell_gleich_da": "Zaraz będę", "schnell_kunde_nicht_da": "Klienta nie ma", "schnell_verspaetung": "Opóźnienie ok. 15 min.", "vorlesen": "Przeczytaj", "vorlesen_ansage": "Wiadomość od dyspozytorni:", "nachrichten_vorlesen": "Czytaj wiadomości na głos", "nachrichten_vorlesen_hinweis": "Automatycznie czytaj nowe wiadomości od dyspozytorni podczas jazdy", "benachrichtigungen": "Powiadomienia", "benachrichtigungen_hinweis": "Powiadamiaj o nowych wiadomościach od dyspozytorni i nowych trasach", "benachrichtigungen_nicht_verfuegbar": "Powiadomienia nie są skonfigurowane w tej wersji aplikacji", "benachrichtigung_kanal": "Wiadomości i trasy od dyspozytorni", "uebertragung_titel": "Transmisje", "tanken": "Tankowanie", "schaden": "Szkoda", "keine_touren": "Brak tras na dziś i najbliższe 7 dni.", "touren_laden_fehlgeschlagen": "Nie udało się wczytać tras.", "heute": "Dziś", "stopps": "przystanki", "naechster_stopp": "Następny przystanek", "status_geplant": "Zaplanowana", "status_zugewiesen": "Przydzielona", "status_unterwegs": "W trasie", "status_pausiert": "Przerwa", "status_abgeschlossen": "Zakończona", "stopp_offen": "Otwarty", "stopp_angekommen": "Na miejscu", "stopp_entladen": "Rozładowany", "stopp_erledigt": "Zakończony", "tour": "Trasa", "fahrzeug": "Pojazd", "bereit_gps_aus": "Gotowy · GPS wył.", "fahrt_starten": "Rozpocznij jazdę", "fahrt_fortsetzen": "Kontynuuj jazdę", "naechste_zustellung": "Następna dostawa", "naechste_abholung": "Następny odbiór", "zeitfenster": "Okno czasowe", "stopp_oeffnen": "Otwórz przystanek", "angekommen": "Na miejscu", "entladen": "Rozładowano", "pause": "Przerwa", "problem_melden": "Zgłoś problem", "stopp_abschliessen": "Zakończ przystanek", "tour_abschliessen": "Zakończ trasę", "tour_abschliessen_frage": "Zakończyć trasę teraz?", "offene_stopps_frage": "Te przystanki nie są jeszcze zakończone:", "trotzdem_abschliessen": "Zakończ mimo to", "tour_beendet": "Trasa zakończona.", "alle_stopps_erledigt": "Wszystkie przystanki zakończone.", "alle_stopps": "Wszystkie przystanki", "sicherer_stand": "Obsługuj tylko na bezpiecznym postoju.", "tour_laden_fehlgeschlagen": "Nie udało się wczytać trasy.", "gemeldet": "Zgłoszono.", "tour_nicht_gefunden": "Nie znaleziono trasy lub nie jest przydzielona do ciebie.", "stopp_nicht_gefunden": "Nie znaleziono przystanku.", "status_ungueltig": "To nie pasuje do aktualnego statusu. Odśwież.", "kein_fahrzeug": "Do trasy nie przypisano pojazdu. Skontaktuj się z dyspozytornią.", "andere_tour_aktiv": "Masz już aktywną trasę. Najpierw ją zakończ.", "tour_nicht_unterwegs": "Najpierw rozpocznij lub kontynuuj jazdę.", "aktion_ungueltig": "Nieznana akcja.", "eingabe_ungueltig": "Sprawdź wprowadzone dane.", "gps_benachrichtigung": "Lokalizacja jest przesyłana do dyspozytorni", "gps_kanal": "Przesyłanie lokalizacji", "unterwegs_gps_an": "W trasie · GPS wł.", "unterwegs_gps_aus": "W trasie · GPS wył.", "pause_gps_pausiert": "Przerwa · GPS wstrzymany", "gps_hinweis_titel": "Lokalizacja podczas jazdy", "gps_hinweis": "Gdy trasa jest w toku, Disposio przesyła twoją lokalizację do dyspozytorni. Podczas przerwy i po zakończeniu trasy nic nie jest przesyłane. Android zaraz poprosi o uprawnienie.", "weiter": "Dalej", "gps_nicht_gestartet": "Nie udało się uruchomić GPS. Sprawdź lokalizację i uprawnienie.", "eta": "ETA", "verspaetet": "opóźniony", "fahrt_pausiert": "Jazda wstrzymana", "pause_seit": "Przerwa od", "uebertragung_unterbrochen": "Przesyłanie lokalizacji przerwane", "disposition_kontaktieren": "Skontaktuj się z dyspozytornią", "abschlussbemerkung": "Uwagi końcowe (opcjonalnie)", "ausstehende_uebertragungen": "Oczekujące transmisje:", "jetzt_senden": "Wyślij teraz", "tour_beenden": "Zakończ trasę", "offene_stopps_warnung": "Te przystanki nie są jeszcze zakończone. Po zakończeniu trasy pozostaną otwarte:", "offene_stopps": "Są jeszcze otwarte przystanki. Sprawdź listę i zakończ ponownie.", "uebertragung_offen": "Nie wszystkie lokalizacje zostały wysłane. Sprawdź internet i wyślij ponownie.", "alles_uebertragen": "Wszystko wysłane.", "tour_nicht_beendbar": "W tym statusie nie można zakończyć trasy.", "berechtigungen_fehler": "Nie udało się otworzyć ustawień.", "stoppdetails": "Szczegóły przystanku", "adresse": "Adres", "auftraege": "Zlecenia", "keine_auftraege": "Brak zleceń na tym przystanku.", "art_abholung": "Odbiór", "art_zustellung": "Dostawa", "art_kombiniert": "Odbiór + dostawa", "geplante_ankunft": "Planowany przyjazd", "ankunft": "Przyjazd", "abfahrt": "Odjazd", "gewicht": "Waga", "gefahrgut": "Towar niebezpieczny", "temperatur": "Temperatura", "ansprechpartner": "Osoba kontaktowa", "equipment": "Sprzęt do załadunku", "avisierung": "Wymagane awizowanie", "referenz": "Referencja", "navigation_oeffnen": "Otwórz nawigację", "navigation_fehler": "Nie udało się otworzyć nawigacji.", "ablieferung_dokumentieren": "Udokumentuj dostawę", "problem_zustellung": "Problem z dostawą", "zur_tour": "Do trasy", "bezug": "Dotyczy *", "ganze_tour": "Cała trasa", "art": "Rodzaj *", "problem_stau": "Korek", "problem_panne": "Awaria", "problem_kunde": "Klienta nie ma", "problem_adresse": "Błędny adres", "problem_ware": "Towar uszkodzony", "problem_sonstiges": "Inne", "beschreibung": "Opis *", "dauer": "Szacowany czas (min)", "dauer_ungueltig": "Czas musi być liczbą od 1 do 1440.", "fahrzeugschaden": "Zgłoś szkodę pojazdu", "problem_gemeldet": "Problem zgłoszony.", "profil": "Profil", "firma": "Firma", "fuehrerscheinklasse": "Kategoria prawa jazdy", "verfuegbarkeit": "Dostępność", "verfuegbar": "Dostępny", "nicht_verfuegbar": "Niedostępny", "urlaub": "Urlop", "app_sprache": "Język aplikacji", "sprache_uebernehmen": "Zastosuj język", "sprache_gespeichert": "Język zapisany.", "berechtigungen": "Otwórz uprawnienia Androida", "uebertragungen_ansehen": "Pokaż transmisje", "abmelden": "Wyloguj się", "abmelden_frage": "Czy na pewno chcesz się wylogować?", "abbrechen": "Anuluj", "laden_fehlgeschlagen": "Nie udało się wczytać profilu.", "erneut_versuchen": "Spróbuj ponownie", "verbindung": "Połączenie", "nicht_getestet": "Jeszcze nie testowano", "verbindung_testen": "Testuj połączenie", "teste": "Testowanie …", "verbindung_ok": "API i baza danych dostępne", "verbindung_db": "API dostępne, baza danych:", "verbindung_fehler": "API niedostępne", "kamera": "Aparat", "galerie": "Galeria", "kamera_fehler": "Nie udało się zrobić zdjęcia.", "ablieferung_titel": "Dostawa", "ohne_netz_hinweis": "Brak sieci: dane z wczytanej trasy. Potwierdzenie zostanie wysłane później.", "keine_zustellungen": "Na tym przystanku nie ma dostawy.", "bemerkung": "Uwagi (opcjonalnie)", "fotos_ware": "Zdjęcia towaru", "lieferschein_foto": "List przewozowy (zdjęcie)", "weiter_zum_empfang": "Dalej do odbioru", "soll": "Planowo", "schon_nachgewiesen": "Już wysłano", "abgeliefert_anzahl": "Dostarczono (ilość) *", "ausnahmegrund": "Powód wyjątku *", "anzahl_ungueltig": "Ilość musi być liczbą od 0 do", "ausnahmegrund_fehlt": "Przy części dostawy wybierz powód wyjątku.", "grund_beschaedigt": "Uszkodzony", "grund_fehlmenge": "Brak ilościowy", "grund_verweigert": "Odmowa przyjęcia", "grund_sonstiges": "Inne", "empfang_titel": "Potwierdź odbiór", "abgeliefert": "Dostarczono", "empfaenger_nicht_anwesend": "Odbiorca nieobecny", "empfaengername": "Nazwisko odbiorcy *", "unterschrift": "Podpis", "loeschen": "Wyczyść", "unterschrift_hinweis": "Bez podpisu zdjęcie jest obowiązkowe.", "abwesend_hinweis": "Zrób zdjęcie pozostawionego towaru (obowiązkowe).", "foto_abstellort": "Zdjęcie miejsca pozostawienia", "weitere_fotos": "Więcej zdjęć", "fotos_aus_ablieferung": "Zdjęcia z dostawy", "empfaenger_fehlt": "Wpisz nazwisko odbiorcy.", "foto_pflicht_abwesend": "Odbiorca nieobecny: zrób co najmniej jedno zdjęcie.", "unterschrift_oder_foto": "Poproś o podpis lub zrób zdjęcie.", "ablieferung_abschliessen": "Zakończ dostawę", "zurueck": "Wstecz", "nachweis_gespeichert": "Potwierdzenie zapisane, zostanie wysłane.", "ablieferung_fertig": "Dostawa zapisana, przystanek zakończony.", "stopp_nicht_abgeschlossen": "Nie udało się zakończyć przystanku, zakończ go później w przystanku.", "tanken_titel": "Tankowanie", "fahrzeug_unbekannt": "Pojazd zostanie ustalony z twojej trasy przy wysyłaniu.", "datum": "Data", "aendern": "Zmień", "menge_liter": "Ilość (litry) *", "menge_kwh": "Ilość (kWh) *", "kosten_eur": "Koszt (€) *", "kilometerstand": "Stan licznika (km) *", "letzter_stand": "Ostatni stan", "tankstelle": "Stacja paliw *", "kraftstoff": "Paliwo *", "belegfoto": "Zdjęcie paragonu", "grund_ohne_beleg": "Powód braku paragonu *", "beleg_oder_grund": "Zrób zdjęcie paragonu lub podaj powód.", "km_kleiner": "Stan licznika jest mniejszy niż ostatni znany stan.", "trotzdem_speichern": "Zapisz mimo to", "km_abfahrt": "Stan licznika przy wyjeździe", "km_ende": "Stan licznika na koniec trasy *", "km_hinweis": "Wpisz aktualny stan licznika.", "km_strecke": "Dystans", "km_ungueltig": "Wpisz prawidłowy stan licznika.", "km_kleiner_start": "Stan licznika jest mniejszy niż przy wyjeździe.", "km_sprung": "Stan licznika jest o ponad 3000 km wyższy niż ostatni znany stan. Sprawdź.", "speichern": "Zapisz", "gespeichert_wird_uebertragen": "Zapisano, zostanie wysłane.", "schaden_titel": "Zgłoś szkodę", "schadensart": "Rodzaj szkody *", "bauteil": "Część *", "fahrbereit_frage": "Czy pojazd nadaje się do jazdy? *", "ja": "Tak", "nein": "Nie", "nicht_fahrbereit_hinweis": "Dyspozytornia zostanie automatycznie poinformowana przez czat po wysłaniu zgłoszenia.", "ort": "Miejsce", "ort_wird_bestimmt": "Ustalanie lokalizacji …", "ort_unbekannt": "Brak lokalizacji", "gps_ort": "Lokalizacja GPS", "ort_text": "Miejsce (opcjonalnie, np. parking)", "ort_fehler": "Nie udało się ustalić lokalizacji.", "schadenfotos": "Zdjęcia szkody", "schaden_melden": "Zgłoś szkodę", "schaden_nicht_fahrbereit_gespeichert": "Zapisano. Dyspozytornia zostanie poinformowana. Jeśli to pilne, zadzwoń dodatkowo.", "schaden_unfall": "Wypadek", "schaden_steinschlag": "Uderzenie kamienia", "schaden_reifen": "Uszkodzenie opony", "schaden_technik": "Usterka techniczna", "schaden_vandalismus": "Wandalizm", "schaden_sonstiges": "Inne", "bauteil_karosserie": "Karoseria", "bauteil_scheibe": "Szyba", "bauteil_reifen": "Opona/felga", "bauteil_beleuchtung": "Oświetlenie", "bauteil_spiegel": "Lusterko", "bauteil_motor": "Silnik/napęd", "bauteil_bremsen": "Hamulce", "bauteil_aufbau": "Zabudowa/przestrzeń ładunkowa", "bauteil_sonstiges": "Inne", "uebertragung_erklaerung": "Wszystko jest najpierw zapisywane w telefonie i wysyłane automatycznie, gdy jest sieć.", "uebertragung_offen_allg": "Jeszcze nie wszystko wysłano. Ponowna próba nastąpi automatycznie.", "status_wartet": "Czeka", "status_sendet": "Wysyłanie", "status_fehler": "Błąd", "erneut_senden": "Wyślij ponownie", "verwerfen": "Odrzuć", "verwerfen_frage": "Na pewno usunąć ten wpis (i jego zdjęcia)? Nie zostanie wysłany.", "abmelden_offen": "Uwaga, jeszcze nie wysłano (zostanie utracone po wylogowaniu):", "w_nachweis": "Potwierdzenie", "w_unterschrift": "Podpis do", "w_foto": "Zdjęcie do", "w_lieferschein": "List przewozowy do", "w_tank": "Tankowanie", "w_tankbeleg": "Paragon za paliwo", "w_schaden": "Szkoda", "w_schadenfoto": "Zdjęcie szkody", "w_chat": "Wiadomości czatu", "w_gps": "Punkty GPS", "auftrag_nicht_gefunden": "Nie znaleziono zlecenia.", "anzahl_zu_hoch": "Więcej niż planowana ilość nie jest możliwe.", "eigentuemer_nicht_gefunden": "Nie znaleziono powiązanego wpisu.", "datei_zu_gross": "Plik jest za duży.", "dateityp_ungueltig": "Tylko obrazy JPEG lub PNG.", "speicher_nicht_eingerichtet": "Magazyn zdjęć na serwerze nie jest jeszcze skonfigurowany, ponowna próba później.", "hochladen_fehlgeschlagen": "Przesyłanie nie powiodło się, ponowna próba.", "datei_fehlt": "Plik obrazu już nie istnieje."}};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S;
+const t = k => (T[S.lang] && T[S.lang][k]) ?? T.de[k] ?? k;
+const z2 = n => String(n).padStart(2, '0');
+const uhr = d => z2(d.getHours()) + ':' + z2(d.getMinutes());
+const uhrS = d => uhr(d) + ':' + z2(d.getSeconds());
+const dat = d => z2(d.getDate()) + '.' + z2(d.getMonth() + 1) + '.' + d.getFullYear();
+const gleich = (a, b) => a.toDateString() === b.toDateString();
+const tagZeit = d => (gleich(d, new Date()) ? t('heute') : dat(d)) + ' ' + uhr(d);
+const fenster = (a, b) => gleich(a, b) ? uhr(a) + '–' + uhr(b) : dat(a) + ' ' + uhr(a) + ' – ' + dat(b) + ' ' + uhr(b);
+const kmT = n => Number(n).toLocaleString('de-DE') + ' km';
+const I = (n, c = '') => `<span class="i ${c}">${n}</span>`;
+const zahl = v => { const s = String(v ?? '').trim().replace(/\./g, '').replace(',', '.'); if (!s) return NaN; return Number(s); };
+const kurzZeit = d => gleich(d, new Date()) ? uhr(d) : z2(d.getDate()) + '.' + z2(d.getMonth() + 1) + '.';
+
+/* ---------- Beispieldaten ---------- */
+const DISPO = {
+  m1: {de:'Guten Morgen! Bei Elektro Schmid bitte an Rampe 2 anliefern, die Ware ist Gefahrgut.', en:'Good morning! Please deliver to ramp 2 at Elektro Schmid, the goods are dangerous goods.', pl:'Dzień dobry! W Elektro Schmid proszę dostarczyć na rampę 2, towar jest niebezpieczny.'},
+  s: [
+    {de:'Achtung: Auf der A73 Richtung Erlangen ist ein Unfall gemeldet. Bitte über die B4 fahren.', en:'Attention: an accident has been reported on the A73 towards Erlangen. Please take the B4.', pl:'Uwaga: na A73 w kierunku Erlangen zgłoszono wypadek. Proszę jechać przez B4.'},
+    {de:'Der Kunde in Erlangen hat angerufen: Eine spätere Anlieferung ist heute in Ordnung.', en:'The customer in Erlangen called: a later delivery is fine today.', pl:'Klient z Erlangen dzwonił: późniejsza dostawa jest dziś w porządku.'},
+    {de:'Morgen startest du schon um 6:00 Uhr. Die Tour ist in der App.', en:'Tomorrow you start at 6:00. The tour is in the app.', pl:'Jutro zaczynasz już o 6:00. Trasa jest w aplikacji.'},
+    {de:'Bitte melde dich kurz, wenn du in Fürth angekommen bist.', en:'Please let me know when you have arrived in Fürth.', pl:'Daj proszę znać, gdy dotrzesz do Fürth.'}
+  ],
+  antw: {
+    schnell_stau: {de:'Danke für die Info, ich gebe dem Kunden Bescheid.', en:'Thanks for letting me know, I will inform the customer.', pl:'Dzięki za informację, dam znać klientowi.'},
+    schnell_gleich_da: {de:'Super, danke!', en:'Great, thanks!', pl:'Super, dzięki!'},
+    schnell_kunde_nicht_da: {de:'Ich rufe den Kunden an und melde mich gleich.', en:'I will call the customer and get back to you shortly.', pl:'Zadzwonię do klienta i zaraz się odezwę.'},
+    schnell_verspaetung: {de:'Alles klar, ich passe die Ankunftszeit an.', en:'All right, I will adjust the arrival time.', pl:'W porządku, dostosuję czas przyjazdu.'},
+    x: {de:'Danke, ist notiert.', en:'Thanks, noted.', pl:'Dzięki, zanotowane.'}
+  }
+};
+
+function neu(lang) {
+  const now = new Date();
+  const q = m => { const d = new Date(now.getTime() + m * 60000); d.setSeconds(0, 0); d.setMinutes(Math.round(d.getMinutes() / 15) * 15); return d; };
+  const mo = (h, m = 0) => { const d = new Date(now); d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); return d; };
+  const a = (nr, kunde, art, anzahl, typ, gutart, kg, x = {}) => ({nr, kunde, art, anzahl, typ, gutart, kg, gefahrgut:false, tmin:null, tmax:null, ansp:'–', equip:'–', ref:null, avis:false, ...x});
+  return {
+    lang, login:false, tab:0, stack:[], offline:false, queue:[], gpsQ:0, feed:[], dlg:null, snack:null, gpsOk:false,
+    pos:null, lastGps:null, seq:1, msgI:0, test:null,
+    lf:{kennung:'MUSTER', email:'a.nowak@spedition-muster.de', pw:'demo1234', sicht:false, fehler:null, laeuft:false},
+    profil:{verf:'verfuegbar', vorlesen:true, push:true, sprache:lang},
+    tours:[
+      {id:412, nr:'T-2026-0412', status:'Zugewiesen', start:q(-30), ende:q(300), startort:'Nürnberg', zielort:'Erlangen', kz:'N-DS 2041', typ:'Sattelzug 40 t', kmFzg:184320, kmStart:null, home:[49.4171, 11.041], stopps:[
+        {id:1, nr:1, name:'Logistikzentrum Hafen', art:'Abholung', adr:'Hafenstraße 20, 90451 Nürnberg', von:q(-15), bis:q(45), ll:[49.4105, 11.0345], status:'Offen', an:null, ab:null, auf:[
+          a('A-10233', 'Baumarkt Fürth', 'Abholung', 6, 'Europalette', 'Baustoffe', 4800, {ansp:'Herr Yilmaz (Lager)', equip:'Gabelstapler vor Ort'}),
+          a('A-10234', 'Elektro Schmid KG', 'Abholung', 2, 'Gitterbox', 'Lithium-Akkus', 640, {gefahrgut:true, ansp:'Herr Yilmaz (Lager)', equip:'Gabelstapler vor Ort'})]},
+        {id:2, nr:2, name:'Baumarkt Fürth', art:'Zustellung', adr:'Würzburger Straße 120, 90766 Fürth', von:q(45), bis:q(105), ll:[49.4706, 10.9745], status:'Offen', an:null, ab:null, auf:[
+          a('A-10233', 'Baumarkt Fürth', 'Zustellung', 6, 'Europalette', 'Baustoffe', 4800, {ansp:'Frau Berger (Warenannahme)', equip:'Hubwagen', ref:'BF-55821'})]},
+        {id:3, nr:3, name:'Elektro Schmid KG', art:'Zustellung', adr:'Werner-von-Siemens-Straße 8, 91052 Erlangen', von:q(75), bis:q(90), ll:[49.5822, 11.0214], status:'Offen', an:null, ab:null, auf:[
+          a('A-10234', 'Elektro Schmid KG', 'Zustellung', 2, 'Gitterbox', 'Lithium-Akkus', 640, {gefahrgut:true, ansp:'Herr Schmid', equip:'Rampe 2', avis:true, ref:'ES-2026-118'})]}
+      ]},
+      {id:418, nr:'T-2026-0418', status:'Geplant', start:mo(6), ende:mo(12), startort:'Nürnberg', zielort:'Regensburg', kz:'N-DS 318', typ:'Kühlkoffer 18 t', kmFzg:96410, kmStart:null, home:[49.4447, 11.0453], stopps:[
+        {id:11, nr:1, name:'Frischelager Franken', art:'Abholung', adr:'Leyher Straße 107, 90431 Nürnberg', von:mo(6, 15), bis:mo(7), ll:[49.4489, 11.0328], status:'Offen', an:null, ab:null, auf:[
+          a('A-10251', 'Frischemarkt Regensburg', 'Abholung', 12, 'Europalette', 'Molkereiprodukte', 7200, {tmin:2, tmax:7, ansp:'Frau Weiß (Kühlhaus)', equip:'Rampe 4'})]},
+        {id:12, nr:2, name:'Frischemarkt Regensburg', art:'Zustellung', adr:'Straubinger Straße 40, 93055 Regensburg', von:mo(9), bis:mo(10, 30), ll:[49.0136, 12.1240], status:'Offen', an:null, ab:null, auf:[
+          a('A-10251', 'Frischemarkt Regensburg', 'Zustellung', 12, 'Europalette', 'Molkereiprodukte', 7200, {tmin:2, tmax:7, ansp:'Herr Huber', equip:'Hubwagen', avis:true})]}
+      ]}
+    ],
+    chats:[
+      {id:1, tour:412, disp:'Sabine Huber', ungelesen:1, msgs:[{id:1, eigen:false, tr:DISPO.m1, zeit:new Date(now.getTime() - 50 * 60000), orig:false}]},
+      {id:2, tour:418, disp:'Sabine Huber', ungelesen:0, msgs:[]}
+    ]
+  };
+}
+
+const tourOf = id => S.tours.find(x => x.id == id);
+const stoppOf = (tour, id) => tour.stopps.find(x => x.id == id);
+const top = () => S.stack[S.stack.length - 1];
+const naechster = tour => tour.stopps.find(s => s.status !== 'Erledigt') || null;
+const aktive = () => S.tours.find(x => x.status === 'Unterwegs' || x.status === 'Pausiert');
+
+const tourStatus = s => t({Geplant:'status_geplant', Zugewiesen:'status_zugewiesen', Unterwegs:'status_unterwegs', Pausiert:'status_pausiert', Abgeschlossen:'status_abgeschlossen'}[s]);
+const stoppStatus = s => t({Offen:'stopp_offen', Angekommen:'stopp_angekommen', Entladen:'stopp_entladen', Erledigt:'stopp_erledigt'}[s]);
+const artT = a => t({Abholung:'art_abholung', Zustellung:'art_zustellung', Kombiniert:'art_kombiniert'}[a] || a);
+const badgeTour = s => `<span class="badge ${s === 'Unterwegs' || s === 'Pausiert' ? 'a' : s === 'Abgeschlossen' ? 'e' : ''}">${esc(tourStatus(s))}</span>`;
+const badgeStopp = s => `<span class="badge ${s === 'Angekommen' || s === 'Entladen' ? 'a' : s === 'Erledigt' ? 'e' : ''}">${esc(stoppStatus(s))}</span>`;
+const ware = st => { const m = {}; st.auf.forEach(a => m[a.typ] = (m[a.typ] || 0) + a.anzahl); return Object.entries(m).map(([k, v]) => v + ' ' + k).join(' · '); };
+
+function eta(tour, st) {
+  if (!['Unterwegs', 'Pausiert'].includes(tour.status) || st.status !== 'Offen') return null;
+  let k = 0;
+  for (const s of tour.stopps) { if (s.status === 'Erledigt') continue; k++; if (s === st) break; }
+  const d = new Date(Date.now() + k * 35 * 60000); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5);
+  return {d, late:d > st.bis};
+}
+const etaH = (tour, st, big) => { const e = eta(tour, st); return e ? `<div class="eta ${e.late ? 'late' : ''} ${big ? 'big' : ''}">${t('eta')} ${uhr(e.d)}${e.late ? ' · ' + t('verspaetet') : ''}</div>` : ''; };
+
+/* ---------- Bausteine ---------- */
+const bar = (title, back = true, extra = '') => `<div class="bar">${back ? `<button class="ib" data-a="back" aria-label="${esc(t('zurueck'))}">${I('arrow_back')}</button>` : ''}<h2>${title}</h2>${extra}</div>`;
+const fld = (label, path, val, o = {}) => `<label class="fld ${o.bad ? 'bad' : ''}"><span>${esc(label)}</span>${o.area
+  ? `<textarea data-f="${path}" rows="${o.rows || 4}">${esc(val)}</textarea>`
+  : `<input data-f="${path}" value="${esc(val)}" type="${o.type || 'text'}" ${o.mode ? `inputmode="${o.mode}"` : ''} autocomplete="off" ${o.id ? `id="${o.id}"` : ''}>`}${o.sfx || ''}</label>${o.help ? `<div class="help">${esc(o.help)}</div>` : ''}`;
+const sel = (label, path, val, opts) => `<label class="fld"><span>${esc(label)}</span><select data-f="${path}" data-r>${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const sw = (path, on) => `<span class="msw"><input type="checkbox" data-f="${path}" data-r ${on ? 'checked' : ''}><span></span></span>`;
+const zl = (a, b) => `<div class="zl"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+const fotos = (titel, feld, liste) => `<div class="sec">${esc(titel)}</div><div class="fotos">${liste.map((u, i) => `<div class="th"><img src="${u}" alt=""><button data-a="fotoweg" data-feld="${feld}" data-i="${i}" aria-label="${esc(t('loeschen'))}">${I('close')}</button></div>`).join('')}</div>
+<div class="grid2" style="margin-top:8px"><label class="btn o fbtn">${I('photo_camera')} ${t('kamera')}<input type="file" accept="image/*" capture="environment" data-foto="${feld}"></label><label class="btn o fbtn">${I('photo_library')} ${t('galerie')}<input type="file" accept="image/*" multiple data-foto="${feld}"></label></div>`;
+const tankSchaden = () => `<div class="grid2"><button class="btn o" data-a="push" data-s="tanken">${I('local_gas_station')} ${t('tanken')}</button><button class="btn o" data-a="push" data-s="schaden">${I('car_crash')} ${t('schaden')}</button></div>`;
+
+/* ---------- Screens ---------- */
+function vLogin() {
+  const f = S.lf;
+  return `<div class="login"><div>
+<div class="logo">DISPOSIO</div>
+${fld(t('kennung'), 'l.kennung', f.kennung)}<div class="gap"></div>
+${fld(t('email'), 'l.email', f.email, {type:'email'})}<div class="gap"></div>
+${fld(t('passwort'), 'l.pw', f.pw, {type:f.sicht ? 'text' : 'password', sfx:`<button class="ib sfx" data-a="pwsicht" aria-label="Passwort anzeigen">${I(f.sicht ? 'visibility_off' : 'visibility')}</button>`})}<div class="gap"></div>
+${sel(t('sprache'), 'x.lang', S.lang, Object.entries({de:'Deutsch', en:'English', pl:'Polski'}))}
+<div style="height:24px"></div>
+<button class="btn" data-a="login" ${f.laeuft ? 'disabled' : ''}>${f.laeuft ? '<span class="spin"></span>' : esc(t('anmelden'))}</button>
+${f.fehler ? `<p class="err">${esc(f.fehler)}</p>` : ''}
+<div class="gap8"></div><button class="btn t" data-a="pwvergessen">${t('passwort_vergessen')}</button>
+</div></div>`;
+}
+
+function vTouren() {
+  const list = [...S.tours].sort((a, b) => (aktive() === b) - (aktive() === a) || a.start - b.start);
+  return `<div class="pad"><h1 class="h">${t('touren_titel')}</h1><div class="gap"></div>${tankSchaden()}<div class="gap"></div>
+${list.length ? list.map(x => { const n = naechster(x); return `<button class="card tap" data-a="push" data-s="tour" data-id="${x.id}"><div class="pad">
+<div class="row"><div class="grow" style="font-size:18px;font-weight:700">${esc(x.nr)}</div>${badgeTour(x.status)}</div><div class="gap4"></div>
+<div class="muted">${tagZeit(x.start)} – ${uhr(x.ende)}</div><div class="gap8"></div>
+<div class="b6">${esc(x.startort)} → ${esc(x.zielort)}</div><div class="gap4"></div>
+<div class="muted">${x.stopps.length} ${t('stopps')}${n && x.status !== 'Abgeschlossen' ? ' · ' + t('naechster_stopp') + ': ' + esc(n.name) : ''}</div></div></button>`; }).join('')
+  : `<div class="card p muted">${t('keine_touren')}</div>`}</div>`;
+}
+
+function vTour(sc) {
+  const x = tourOf(sc.id), n = naechster(x), unt = x.status === 'Unterwegs', laeuft = unt || x.status === 'Pausiert';
+  const bereit = x.status === 'Geplant' || x.status === 'Zugewiesen';
+  const zeile = unt ? t(S.pos ? 'unterwegs_gps_an' : 'unterwegs_gps_aus') : x.status === 'Pausiert' ? t('pause_gps_pausiert') : x.status === 'Abgeschlossen' ? t('status_abgeschlossen') : t('bereit_gps_aus');
+  const dis = c => c ? '' : 'disabled';
+  return bar(esc(x.nr)) + `<div class="body"><div class="pad">
+<h1 class="h">${t('tour')} ${esc(x.nr)}</h1><div class="gap4"></div>
+<div class="b6">${esc(x.startort)} → ${esc(x.zielort)}</div>
+<div class="muted">${tagZeit(x.start)} – ${uhr(x.ende)}</div>
+<div class="muted">${t('fahrzeug')}: ${esc(x.kz)} (${esc(x.typ)})</div>
+${x.kmStart != null ? `<div class="muted">${t('km_abfahrt')}: ${kmT(x.kmStart)}</div>` : ''}
+<div class="gap"></div><div class="status">${zeile}</div><div class="gap"></div>
+${bereit ? `<button class="btn big" data-a="starten" data-id="${x.id}" style="margin-bottom:12px">${I('play_arrow')} ${t('fahrt_starten')}</button>` : ''}
+${x.status === 'Pausiert' ? `<button class="btn big" data-a="fortsetzen" data-id="${x.id}" style="margin-bottom:12px">${I('play_arrow')} ${t('fahrt_fortsetzen')}</button>` : ''}
+${n ? `<div class="card p"><div class="row"><div class="grow muted">${t(n.art === 'Abholung' ? 'naechste_abholung' : 'naechste_zustellung')}</div>${badgeStopp(n.status)}</div><div class="gap4"></div>
+<div style="font-size:18px;font-weight:700">${esc(n.name)}</div><div>${esc(n.adr)}</div><div class="gap4"></div>
+<div class="muted">${t('zeitfenster')}: ${fenster(n.von, n.bis)}</div>${etaH(x, n, true)}<div class="muted">${esc(ware(n))}</div><div class="gap"></div>
+<div class="row"><button class="btn o grow" data-a="push" data-s="stopp" data-tour="${x.id}" data-id="${n.id}">${t('stopp_oeffnen')}</button>${unt && n.status !== 'Offen' ? `<button class="btn grow" data-a="stopp" data-tour="${x.id}" data-id="${n.id}" data-x="abgeschlossen">${t('stopp_abschliessen')}</button>` : ''}</div></div>`
+  : `<div class="card p">${t('alle_stopps_erledigt')}</div>`}
+<div style="height:6px"></div>
+<div class="grid2">
+<button class="btn o tile" data-a="stopp" data-tour="${x.id}" data-id="${n?.id}" data-x="angekommen" ${dis(unt && n?.status === 'Offen')}>${I('flag')}${t('angekommen')}</button>
+<button class="btn o tile" data-a="stopp" data-tour="${x.id}" data-id="${n?.id}" data-x="entladen" ${dis(unt && n?.status === 'Angekommen')}>${I('inventory_2')}${t('entladen')}</button>
+<button class="btn o tile" data-a="pausieren" data-id="${x.id}" ${dis(unt)}>${I('pause')}${t('pause')}</button>
+<button class="btn o tile" data-a="push" data-s="problem" data-tour="${x.id}" data-id="${n?.id || 0}" ${dis(x.status !== 'Abgeschlossen')}>${I('report')}${t('problem_melden')}</button>
+</div><div class="gap8"></div>
+<button class="btn o" data-a="kontakt" data-id="${x.id}">${I('chat_bubble')} ${t('disposition_kontaktieren')}</button><div class="gap8"></div>
+${tankSchaden()}
+<div style="height:16px"></div><div class="b7">${t('alle_stopps')}</div>
+${x.stopps.map(s => `<div class="card"><button class="li" data-a="push" data-s="stopp" data-tour="${x.id}" data-id="${s.id}"><span class="av">${s.nr}</span><span class="grow" style="flex:1"><div class="t1">${esc(s.name)}</div><div class="t2">${artT(s.art)} · ${fenster(s.von, s.bis)}</div>${s.status !== 'Erledigt' ? etaH(x, s) : ''}</span>${badgeStopp(s.status)}</button></div>`).join('')}
+<div class="gap"></div>
+${laeuft ? `<button class="btn o" data-a="push" data-s="abschluss" data-id="${x.id}">${I('check_circle')} ${t('tour_abschliessen')}</button><div class="gap"></div>` : ''}
+<p class="muted" style="text-align:center">${t('sicherer_stand')}</p>
+</div></div>`;
+}
+
+function vStopp(sc) {
+  const x = tourOf(sc.tour), s = stoppOf(x, sc.id), unt = x.status === 'Unterwegs';
+  const da = s.status === 'Angekommen' || s.status === 'Entladen';
+  const gplan = new Date(s.von.getTime() + 15 * 60000);
+  const ziel = encodeURIComponent(s.ll.join(','));
+  return bar(t('stoppdetails')) + `<div class="body"><div class="pad">
+<div class="row"><div class="grow muted">${s.nr}. ${artT(s.art)} · ${esc(x.nr)}</div>${badgeStopp(s.status)}</div><div class="gap4"></div>
+<h1 class="h">${esc(s.name)}</h1><div class="gap"></div>
+<div class="card p">${zl(t('adresse'), s.adr)}${zl(t('zeitfenster'), fenster(s.von, s.bis))}${zl(t('geplante_ankunft'), tagZeit(gplan))}${s.an ? zl(t('ankunft'), tagZeit(s.an)) : ''}${s.ab ? zl(t('abfahrt'), tagZeit(s.ab)) : ''}</div>
+<div style="height:6px"></div><div class="b7">${t('auftraege')}</div>
+${s.auf.map(a => `<div class="card p"><div class="row"><div class="grow b7">${esc(a.nr)} · ${esc(a.kunde)}</div><span class="muted">${artT(a.art)}</span></div><div style="height:6px"></div>
+<div>${a.anzahl} × ${esc(a.typ)} · ${esc(a.gutart)} · ${a.kg.toLocaleString('de-DE')} kg</div>
+${a.gefahrgut ? `<div class="warn">${I('warning')} ${t('gefahrgut')}</div>` : ''}<div class="gap4"></div>
+${a.tmin != null ? zl(t('temperatur'), a.tmin + ' – ' + a.tmax + ' °C') : ''}${zl(t('ansprechpartner'), a.ansp)}${zl(t('equipment'), a.equip)}${a.ref ? zl(t('referenz'), a.ref) : ''}
+${a.avis ? `<div class="b6">${t('avisierung')}</div>` : ''}</div>`).join('')}
+<div class="gap"></div>
+<a class="btn" style="text-decoration:none" href="https://www.google.com/maps/dir/?api=1&destination=${ziel}" target="_blank" rel="noopener">${I('navigation')} ${t('navigation_oeffnen')}</a><div class="gap8"></div>
+<div class="grid2"><button class="btn o" data-a="stopp" data-tour="${x.id}" data-id="${s.id}" data-x="angekommen" ${unt && s.status === 'Offen' ? '' : 'disabled'}>${t('angekommen')}</button>
+<button class="btn o" data-a="stopp" data-tour="${x.id}" data-id="${s.id}" data-x="entladen" ${unt && s.status === 'Angekommen' ? '' : 'disabled'}>${t('entladen')}</button></div><div class="gap8"></div>
+<button class="btn o" data-a="stopp" data-tour="${x.id}" data-id="${s.id}" data-x="abgeschlossen" ${unt && da ? '' : 'disabled'}>${t('stopp_abschliessen')}</button><div class="gap8"></div>
+<button class="btn" data-a="push" data-s="abl" data-tour="${x.id}" data-id="${s.id}" ${unt && da && s.auf.some(a => a.art === 'Zustellung') ? '' : 'disabled'}>${I('photo_camera')} ${t('ablieferung_dokumentieren')}</button><div class="gap8"></div>
+<button class="btn o" data-a="push" data-s="problem" data-tour="${x.id}" data-id="${s.id}" ${x.status !== 'Abgeschlossen' ? '' : 'disabled'}>${I('report')} ${t('problem_zustellung')}</button><div class="gap8"></div>
+<button class="btn t" data-a="back">${I('arrow_back')} ${t('zur_tour')}</button>
+</div></div>`;
+}
+
+function vPause(sc) {
+  const x = tourOf(sc.id);
+  return bar(esc(x.nr)) + `<div class="body"><div class="pad">
+<div class="status">${t('pause_gps_pausiert')}</div>
+<span class="i pausebig">pause_circle</span>
+<div style="text-align:center;font-size:22px;font-weight:700">${t('fahrt_pausiert')}</div>
+<div class="muted" style="text-align:center">${t('pause_seit')} ${uhr(x.pauseSeit)}</div>
+<div id="pdauer" style="text-align:center;font-size:32px;font-weight:700">${dauer(x.pauseSeit)}</div>
+<div class="row muted" style="justify-content:center">${I('location_off')} ${t('uebertragung_unterbrochen')}</div>
+<div style="height:24px"></div>
+<button class="btn big" data-a="fortsetzen" data-id="${x.id}">${I('play_arrow')} ${t('fahrt_fortsetzen')}</button><div class="gap"></div>
+<button class="btn o" data-a="kontakt" data-id="${x.id}">${I('chat_bubble')} ${t('disposition_kontaktieren')}</button>
+</div></div>`;
+}
+const dauer = seit => { const s = Math.max(0, Math.floor((Date.now() - seit) / 1000)); return z2(Math.floor(s / 3600)) + ':' + z2(Math.floor(s / 60) % 60) + ':' + z2(s % 60); };
+
+function vProblem(sc) {
+  const x = tourOf(sc.tour), f = sc.f;
+  return bar(t('problem_melden')) + `<div class="body"><div class="pad">
+<div class="muted">${t('tour')} ${esc(x.nr)}</div><div class="gap"></div>
+${sel(t('bezug'), 'f.bezug', f.bezug, [[0, t('ganze_tour')], ...x.stopps.map(s => [s.id, s.nr + '. ' + s.name])])}<div class="gap"></div>
+${sel(t('art'), 'f.art', f.art, [['Stau', 'problem_stau'], ['Panne', 'problem_panne'], ['Kunde nicht da', 'problem_kunde'], ['Adresse falsch', 'problem_adresse'], ['Ware beschädigt', 'problem_ware'], ['Sonstiges', 'problem_sonstiges']].map(([v, k]) => [v, t(k)]))}<div class="gap"></div>
+${fld(t('beschreibung'), 'f.beschr', f.beschr, {area:true})}<div class="gap"></div>
+${fld(t('dauer'), 'f.dauer', f.dauer, {mode:'numeric'})}
+${f.fehler ? `<p class="err">${esc(f.fehler)}</p>` : '<div class="gap"></div>'}
+<button class="btn" data-a="problemsenden">${t('problem_melden')}</button><div class="gap8"></div>
+<button class="btn o" data-a="back">${t('abbrechen')}</button><div class="gap8"></div>
+<button class="btn t" data-a="ersetzen" data-s="schaden">${I('car_crash')} ${t('fahrzeugschaden')}</button>
+</div></div>`;
+}
+
+function vSchaden(sc) {
+  const f = sc.f, x = aktive() || S.tours[0];
+  const arten = [['Unfall', 'schaden_unfall'], ['Steinschlag', 'schaden_steinschlag'], ['Reifenschaden', 'schaden_reifen'], ['Technischer Defekt', 'schaden_technik'], ['Vandalismus', 'schaden_vandalismus'], ['Sonstiges', 'schaden_sonstiges']];
+  const teile = [['Karosserie', 'bauteil_karosserie'], ['Scheibe', 'bauteil_scheibe'], ['Reifen/Felge', 'bauteil_reifen'], ['Beleuchtung', 'bauteil_beleuchtung'], ['Spiegel', 'bauteil_spiegel'], ['Motor/Antrieb', 'bauteil_motor'], ['Bremsen', 'bauteil_bremsen'], ['Aufbau/Ladefläche', 'bauteil_aufbau'], ['Sonstiges', 'bauteil_sonstiges']];
+  return bar(t('schaden_titel')) + `<div class="body"><div class="pad">
+<div class="muted">${t('fahrzeug')}: ${esc(x.kz)} (${esc(x.typ)})</div><div class="gap"></div>
+${sel(t('schadensart'), 'f.art', f.art, arten.map(([v, k]) => [v, t(k)]))}<div class="gap"></div>
+${sel(t('bauteil'), 'f.teil', f.teil, teile.map(([v, k]) => [v, t(k)]))}<div class="gap"></div>
+${fld(t('beschreibung'), 'f.beschr', f.beschr, {area:true})}<div class="gap"></div>
+<div class="b7">${t('fahrbereit_frage')}</div><div class="gap8"></div>
+<div class="seg"><button class="${f.fahr === true ? 'on' : ''}" data-a="setf" data-k="fahr" data-v="1">${f.fahr === true ? I('check') : ''}${t('ja')}</button><button class="${f.fahr === false ? 'on' : ''}" data-a="setf" data-k="fahr" data-v="0">${f.fahr === false ? I('check') : ''}${t('nein')}</button></div>
+${f.fahr === false ? `<div class="gap"></div><div class="status">${t('nicht_fahrbereit_hinweis')}</div>` : ''}
+<div class="gap"></div><div class="b7">${t('ort')}</div>
+<div class="row"><div class="grow muted">${f.ort ? esc(f.ort) : t(f.ortLaeuft ? 'ort_wird_bestimmt' : 'ort_unbekannt')}</div><button class="btn t" style="width:auto" data-a="gpsort">${I('my_location')} ${t('gps_ort')}</button></div>
+${fld(t('ort_text'), 'f.ortText', f.ortText)}<div class="gap"></div>
+${fotos(t('schadenfotos'), 'fotos', f.fotos)}
+${f.fehler ? `<p class="err">${esc(f.fehler)}</p>` : '<div class="gap"></div>'}
+<button class="btn" data-a="schadensenden">${I('send')} ${t('schaden_melden')}</button><div class="gap8"></div>
+<button class="btn o" data-a="back">${t('abbrechen')}</button>
+</div></div>`;
+}
+
+function vTanken(sc) {
+  const f = sc.f, x = aktive() || S.tours[0], strom = f.kraft === 'Strom';
+  return bar(t('tanken_titel')) + `<div class="body"><div class="pad">
+<div class="muted">${t('fahrzeug')}: ${esc(x.kz)} (${esc(x.typ)})</div><div class="gap"></div>
+<div class="row"><div class="grow">${I('event')} ${t('datum')}: ${f.datEdit ? '' : dat(new Date(f.datum + 'T12:00'))}</div>${f.datEdit ? `<label class="fld" style="flex:1;margin:0"><input type="date" data-f="f.datum" value="${esc(f.datum)}"></label>` : `<button class="btn t" style="width:auto" data-a="setf" data-k="datEdit" data-v="1">${t('aendern')}</button>`}</div><div class="gap"></div>
+${sel(t('kraftstoff'), 'f.kraft', f.kraft, ['Diesel', 'AdBlue', 'Benzin', 'Strom'].map(v => [v, v]))}<div class="gap"></div>
+${fld(t(strom ? 'menge_kwh' : 'menge_liter'), 'f.menge', f.menge, {mode:'decimal'})}<div class="gap"></div>
+${fld(t('kosten_eur'), 'f.kosten', f.kosten, {mode:'decimal'})}<div class="gap"></div>
+${fld(t('kilometerstand'), 'f.km', f.km, {mode:'numeric', help:t('letzter_stand') + ': ' + kmT(x.kmFzg)})}<div class="gap"></div>
+${fld(t('tankstelle'), 'f.stelle', f.stelle)}<div class="gap"></div>
+${fotos(t('belegfoto'), 'fotos', f.fotos)}
+${f.fotos.length ? '' : `<div class="gap"></div>${fld(t('grund_ohne_beleg'), 'f.grund', f.grund)}`}
+${f.fehler ? `<p class="err">${esc(f.fehler)}</p>` : '<div class="gap"></div>'}
+<button class="btn" data-a="tankensenden">${I('save')} ${t('speichern')}</button><div class="gap8"></div>
+<button class="btn o" data-a="back">${t('abbrechen')}</button>
+</div></div>`;
+}
+
+function vAbschluss(sc) {
+  const x = tourOf(sc.id), f = sc.f, offen = x.stopps.filter(s => s.status !== 'Erledigt');
+  const aus = S.queue.length + S.gpsQ + chatQ();
+  return bar(t('tour_abschliessen')) + `<div class="body"><div class="pad">
+<h1 class="h">${t('tour')} ${esc(x.nr)}</h1><div class="gap"></div>
+${offen.length ? `<div class="card p"><div class="warn">${I('warning')} ${t('offene_stopps_warnung')}</div>${offen.map(s => `<div>• ${s.nr}. ${esc(s.name)}</div>`).join('')}</div>`
+  : `<div class="ok">${I('check_circle')} ${t('alle_stopps_erledigt')}</div>`}
+<div class="gap"></div>
+<div class="muted">${t('km_abfahrt')}: ${kmT(x.kmStart)}</div><div class="gap8"></div>
+${fld(t('km_ende'), 'f.km', f.km, {mode:'numeric'})}
+<div class="help" id="strecke">${strecke(x, f.km)}</div><div class="gap"></div>
+${fld(t('abschlussbemerkung'), 'f.bem', f.bem, {area:true, rows:3})}<div class="gap"></div>
+${aus ? `<div class="card p"><div class="row">${I('sync')}<div class="grow">${t('ausstehende_uebertragungen')} ${aus}</div></div><div class="gap8"></div><button class="btn o" data-a="jetztsenden">${t('jetzt_senden')}</button></div>` : ''}
+${f.fehler ? `<p class="err">${esc(f.fehler)}</p>` : '<div class="gap"></div>'}
+<button class="btn" data-a="beenden" data-id="${x.id}">${I('check_circle')} ${t('tour_beenden')}</button><div class="gap8"></div>
+<button class="btn o" data-a="back">${t('abbrechen')}</button>
+</div></div>`;
+}
+const strecke = (x, v) => { const n = zahl(v); return n >= x.kmStart ? t('km_strecke') + ': ' + kmT(n - x.kmStart) : ''; };
+
+function vAbl(sc) {
+  const x = tourOf(sc.tour), s = stoppOf(x, sc.id), f = sc.f;
+  const gr = [['Beschädigt', 'grund_beschaedigt'], ['Fehlmenge', 'grund_fehlmenge'], ['Annahme verweigert', 'grund_verweigert'], ['Sonstiges', 'grund_sonstiges']];
+  return bar(t('ablieferung_titel')) + `<div class="body"><div class="pad">
+<div class="muted">${s.nr}. ${esc(s.name)} · ${esc(x.nr)}</div><div class="gap"></div>
+${S.offline ? `<div class="status">${t('ohne_netz_hinweis')}</div><div class="gap"></div>` : ''}
+${f.pos.map((p, i) => `<div class="card p"><div class="b7">${esc(p.nr)} · ${esc(p.kunde)}</div><div class="muted">${p.soll} × ${esc(p.typ)} · ${t('soll')}: ${p.soll}</div><div class="gap"></div>
+${fld(t('abgeliefert_anzahl'), 'q.' + i + '.anzahl', p.anzahl, {mode:'numeric'})}
+${zahl(p.anzahl) < p.soll ? `<div class="gap"></div>${sel(t('ausnahmegrund'), 'q.' + i + '.grund', p.grund || '', [['', '–'], ...gr.map(([v, k]) => [v, t(k)])])}` : ''}</div>`).join('')}
+<div class="gap"></div>${fld(t('bemerkung'), 'f.bem', f.bem, {area:true, rows:3})}<div class="gap"></div>
+${fotos(t('fotos_ware'), 'fotos', f.fotos)}<div class="gap"></div>
+${fotos(t('lieferschein_foto'), 'ls', f.ls)}
+${f.fehler ? `<p class="err">${esc(f.fehler)}</p>` : '<div class="gap"></div>'}
+<button class="btn" data-a="zumempfang">${t('weiter_zum_empfang')} ${I('arrow_forward')}</button><div class="gap8"></div>
+<button class="btn o" data-a="back">${t('abbrechen')}</button>
+</div></div>`;
+}
+
+function vEmpf(sc) {
+  const x = tourOf(sc.tour), s = stoppOf(x, sc.id), f = sc.f, a = sc.abl;
+  return bar(t('empfang_titel')) + `<div class="body"><div class="pad">
+<div class="muted">${s.nr}. ${esc(s.name)}</div><div class="gap"></div>
+<div class="card p"><div class="b7">${t('abgeliefert')}</div>${a.pos.map(p => `<div>${esc(p.nr)}: ${zahl(p.anzahl)} / ${p.soll} ${esc(p.typ)}${p.grund ? ' · ' + esc(t({'Beschädigt':'grund_beschaedigt', 'Fehlmenge':'grund_fehlmenge', 'Annahme verweigert':'grund_verweigert', 'Sonstiges':'grund_sonstiges'}[p.grund])) : ''}</div>`).join('')}</div>
+<div class="swrow"><div class="grow b6">${t('empfaenger_nicht_anwesend')}</div>${sw('f.abw', f.abw)}</div>
+${f.abw ? `<div class="status">${t('abwesend_hinweis')}</div><div class="gap"></div>${fotos(t('foto_abstellort'), 'abst', f.abst)}`
+  : `${fld(t('empfaengername'), 'f.name', f.name)}<div class="gap"></div>
+<div class="row"><div class="grow b7">${t('unterschrift')}</div><button class="btn t" style="width:auto" data-a="sigweg">${t('loeschen')}</button></div>
+<canvas class="sig" id="sig"></canvas><div class="help">${t('unterschrift_hinweis')}</div><div class="gap"></div>
+${fotos(t('weitere_fotos'), 'weitere', f.weitere)}`}
+${a.fotos.length + a.ls.length ? `<div class="gap"></div><div class="sec">${t('fotos_aus_ablieferung')}</div><div class="fotos">${[...a.fotos, ...a.ls].map(u => `<div class="th"><img src="${u}" alt=""></div>`).join('')}</div>` : ''}
+${f.fehler ? `<p class="err">${esc(f.fehler)}</p>` : '<div class="gap"></div>'}
+<button class="btn" data-a="ablabschluss">${I('check_circle')} ${t('ablieferung_abschliessen')}</button><div class="gap8"></div>
+<button class="btn o" data-a="back">${t('zurueck')}</button>
+</div></div>`;
+}
+
+const chatQ = () => S.chats.reduce((n, c) => n + c.msgs.filter(m => m.wartet).length, 0);
+function vChats() {
+  return `<div class="pad"><h1 class="h">${t('chat_titel')}</h1><div class="gap"></div>
+${S.chats.map(c => { const x = tourOf(c.tour), m = c.msgs[c.msgs.length - 1];
+  const letzte = m ? (m.eigen ? t('du') + ': ' : '') + (m.eigen ? m.text : (S.lang === 'de' ? m.tr.de : m.tr[S.lang])) : t('keine_nachrichten');
+  return `<div class="card"><button class="li" data-a="push" data-s="chat" data-id="${c.id}" style="padding:12px 16px"><span class="av l">${I('support_agent')}</span><span style="flex:1"><div class="b7">${t('tour')} ${esc(x.nr)}</div><div class="t2" style="font-size:12px">${esc(c.disp)}</div><div class="t2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px">${esc(letzte)}</div></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${m ? `<span class="t2" style="font-size:12px">${kurzZeit(m.zeit)}</span>` : ''}${c.ungelesen ? `<span class="cnt">${c.ungelesen}</span>` : ''}</span></button></div>`; }).join('')}</div>`;
+}
+
+function vChat(sc) {
+  const c = S.chats.find(c => c.id == sc.id), x = tourOf(c.tour);
+  const msgs = c.msgs.map(m => {
+    if (m.eigen) return `<div class="bl me">${esc(m.text)}<div class="ft">${uhr(m.zeit)} ${m.wartet ? I('schedule') : I(m.gelesen ? 'done_all' : 'done', m.gelesen ? 'read' : '')}</div></div>`;
+    const ue = S.lang !== 'de', txt = ue && !m.orig ? m.tr[S.lang] : m.tr.de;
+    return `<div class="bl">${esc(txt)}<div class="tools"><button class="vl" data-a="vorlesen" data-c="${c.id}" data-m="${m.id}" aria-label="${esc(t('vorlesen'))}">${I('volume_up')}</button>${ue ? `<button class="lnk" data-a="orig" data-c="${c.id}" data-m="${m.id}">${t(m.orig ? 'uebersetzung_anzeigen' : 'original_anzeigen')}</button>` : ''}<span class="grow" style="flex:1"></span><span class="muted" style="font-size:11px">${uhr(m.zeit)}</span></div></div>`;
+  }).join('');
+  return `<div class="bar"><button class="ib" data-a="back" aria-label="${esc(t('zurueck'))}">${I('arrow_back')}</button><h2 class="two">${esc(c.disp)}<small>${t('tour')} ${esc(x.nr)}</small></h2></div>
+<div class="body" id="chatbody"><div class="msgs">${msgs || `<p class="muted" style="text-align:center">${t('keine_nachrichten')}</p>`}</div></div>
+<div class="cfoot"><div class="chips">${['schnell_stau', 'schnell_gleich_da', 'schnell_kunde_nicht_da', 'schnell_verspaetung'].map(k => `<button class="chip" data-a="schnell" data-k="${k}">${t(k)}</button>`).join('')}</div>
+<div class="cin"><textarea rows="1" data-f="s.entw" id="cin" placeholder="${esc(t('nachricht_eingeben'))}" maxlength="2000">${esc(sc.entw)}</textarea><button class="ib" data-a="senden" aria-label="${esc(t('senden'))}" style="color:var(--blau)">${I('send')}</button></div></div>`;
+}
+
+function vUeb() {
+  const cq = chatQ(), leer = !S.queue.length && !S.gpsQ && !cq;
+  const icon = {w_nachweis:'assignment_turned_in', w_tank:'local_gas_station', w_schaden:'car_crash', w_unterschrift:'draw', w_foto:'image', w_lieferschein:'image', w_tankbeleg:'image', w_schadenfoto:'image'};
+  const st = q => q.status === 'sendet' ? t('status_sendet') : t('status_wartet');
+  return `<div class="pad"><h1 class="h">${t('uebertragung_titel')}</h1><div class="gap8"></div><p class="muted" style="margin:0">${t('uebertragung_erklaerung')}</p><div class="gap"></div>
+<button class="btn" data-a="jetztsenden">${I('sync')} ${t('jetzt_senden')}</button><div class="gap"></div>
+${leer ? `<div class="card p ok">${I('check_circle')} ${t('alles_uebertragen')}</div>` : ''}
+${cq ? `<div class="card p row">${I('chat_bubble')}<div class="grow">${t('w_chat')}: ${cq}</div><span class="badge">${t('status_wartet')}</span></div>` : ''}
+${S.gpsQ ? `<div class="card p row">${I('location_on')}<div class="grow">${t('w_gps')}: ${S.gpsQ}</div><span class="badge">${t('status_wartet')}</span></div>` : ''}
+${S.queue.map(q => `<div class="card p"><div class="row">${I(icon[q.art] || 'description')}<div class="grow"><div class="b6">${esc(t(q.art))} ${esc(q.detail)}</div><div class="muted" style="font-size:12px">${tagZeit(q.zeit)}</div></div><span class="badge ${q.status === 'sendet' ? 'a' : ''}">${st(q)}</span></div>
+${q.status === 'sendet' ? '' : `<div class="gap8"></div><div class="grid2"><button class="btn o" data-a="verwerfen" data-id="${q.id}">${t('verwerfen')}</button><button class="btn o" data-a="jetztsenden">${t('erneut_senden')}</button></div>`}</div>`).join('')}
+</div>`;
+}
+
+function vProfil() {
+  const p = S.profil, v = S.test;
+  return `<div class="pad"><h1 class="h">${t('profil')}</h1><div class="gap"></div>
+<div class="card p"><div style="font-size:18px;font-weight:700">Andrzej Nowak</div><div class="muted">a.nowak@spedition-muster.de</div><div class="gap8"></div>
+${zl(t('firma'), 'Spedition Muster GmbH')}${zl(t('fuehrerscheinklasse'), 'CE')}</div><div class="gap"></div>
+${sel(t('verfuegbarkeit'), 'p.verf', p.verf, ['verfuegbar', 'nicht_verfuegbar', 'urlaub'].map(k => [k, t(k)]))}
+<div class="swrow"><div class="grow"><div class="b6">${t('nachrichten_vorlesen')}</div><div class="muted" style="font-size:12px">${t('nachrichten_vorlesen_hinweis')}</div></div>${sw('p.vorlesen', p.vorlesen)}</div>
+<div class="swrow"><div class="grow"><div class="b6">${t('benachrichtigungen')}</div><div class="muted" style="font-size:12px">${t('benachrichtigungen_hinweis')}</div></div>${sw('p.push', p.push)}</div>
+<div class="gap8"></div>${sel(t('app_sprache'), 'p.sprache', p.sprache, Object.entries({de:'Deutsch', en:'English', pl:'Polski'}))}<div class="gap8"></div>
+<button class="btn" data-a="spracheok">${t('sprache_uebernehmen')}</button><div class="gap"></div>
+<button class="btn o" data-a="rechte">${I('security')} ${t('berechtigungen')}</button><div class="gap8"></div>
+<button class="btn o" data-a="tab" data-i="2">${I('sync')} ${t('uebertragungen_ansehen')}</button><div class="gap"></div>
+<div class="card p"><div class="b7">${t('verbindung')}</div><div class="gap4"></div><div class="${v === 'ok' ? 'ok' : v === 'fehler' ? 'err' : 'muted'}">${v === 'ok' ? I('check_circle') + ' ' + t('verbindung_ok') : v === 'fehler' ? t('verbindung_fehler') : v === 'laeuft' ? t('teste') : t('nicht_getestet')}</div><div class="gap8"></div>
+<button class="btn o" data-a="testen" ${v === 'laeuft' ? 'disabled' : ''}>${t('verbindung_testen')}</button></div><div class="gap"></div>
+<button class="btn o" data-a="abmelden">${I('logout')} ${t('abmelden')}</button>
+</div>`;
+}
+
+function vMain() {
+  const ung = S.chats.reduce((n, c) => n + c.ungelesen, 0), uq = S.queue.length + (S.gpsQ ? 1 : 0) + (chatQ() ? 1 : 0);
+  const tabs = [['route', 'tab_touren', 0], ['chat_bubble', 'tab_chat', ung], ['sync', 'tab_uebertragung', uq], ['person', 'tab_profil', 0]];
+  return bar('DISPOSIO', false) + `<div class="body">${[vTouren, vChats, vUeb, vProfil][S.tab]()}</div>
+<nav class="nav">${tabs.map(([ic, k, n], i) => `<button class="${S.tab === i ? 'on' : ''}" data-a="tab" data-i="${i}"><span class="pill">${I(ic)}${n ? `<span class="nb">${n}</span>` : ''}</span>${t(k)}</button>`).join('')}</nav>`;
+}
+
+function vDlg() {
+  const d = S.dlg; if (!d) return '';
+  let h = '';
+  if (d.typ === 'km') {
+    const x = tourOf(d.id);
+    h = `<h3>${t('km_abfahrt')}</h3><p>${t('km_hinweis')}</p>${fld(t('kilometerstand'), 'd.wert', d.wert, {mode:'numeric', id:'kmin', help:t('letzter_stand') + ': ' + kmT(x.kmFzg), bad:!!d.fehler})}
+${d.fehler ? `<p class="err" style="margin:6px 0 0">${esc(d.fehler)}</p>` : ''}${d.warn ? `<p style="margin:12px 0 0;color:var(--ink)"><b>${esc(d.warn)}</b></p>` : ''}
+<div class="acts"><button class="btn t" data-a="dlgzu">${t('abbrechen')}</button>${d.warn ? `<button class="btn" data-a="kmok" data-trotz="1">${t('trotzdem_speichern')}</button>` : `<button class="btn" data-a="kmok">${t('fahrt_starten')}</button>`}</div>`;
+  } else if (d.typ === 'gps') {
+    h = `<h3>${t('gps_hinweis_titel')}</h3><p>${t('gps_hinweis')}</p><div class="acts"><button class="btn" data-a="gpsok">${t('weiter')}</button></div>`;
+  } else if (d.typ === 'info') {
+    h = `${d.titel ? `<h3>${esc(d.titel)}</h3>` : ''}<p>${esc(d.text)}</p><div class="acts"><button class="btn t" data-a="dlgzu">${t('ok')}</button></div>`;
+  } else if (d.typ === 'frage') {
+    h = `<p style="color:var(--ink);font-size:16px">${esc(d.text)}</p>${d.liste ? `<ul>${d.liste.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}<div class="acts"><button class="btn t" data-a="dlgzu">${t('abbrechen')}</button><button class="btn" data-a="${d.ok}" data-id="${d.id ?? ''}">${esc(d.okText)}</button></div>`;
+  }
+  return `<div class="scrim" data-a="scrim"><div class="dlg" role="dialog" aria-modal="true">${h}</div></div>`;
+}
+
+/* ---------- Rendern ---------- */
+let lastKey = null;
+function render() {
+  const app = $('#app'), sc = top();
+  const key = S.login ? (sc ? sc.s + ':' + (sc.id ?? '') : 'main:' + S.tab) : 'login';
+  const oldBody = app.querySelector('.body'), keepScroll = key === lastKey && oldBody ? oldBody.scrollTop : 0;
+  let h;
+  if (!S.login) h = vLogin();
+  else if (!sc) h = vMain();
+  else h = {tour:vTour, stopp:vStopp, pause:vPause, problem:vProblem, schaden:vSchaden, tanken:vTanken, abschluss:vAbschluss, abl:vAbl, empf:vEmpf, chat:vChat}[sc.s](sc);
+  const fokus = document.activeElement && app.contains(document.activeElement) && document.activeElement.dataset.f;
+  app.innerHTML = h + vDlg() + (S.snack ? `<div class="snack ${!S.login || sc ? 'low' : ''}" role="status">${esc(S.snack.text)}</div>` : '');
+  const nb = app.querySelector('.body');
+  if (nb) nb.scrollTop = sc?.s === 'chat' ? nb.scrollHeight : keepScroll;
+  lastKey = key;
+  if (fokus) { const el = app.querySelector(`[data-f="${fokus}"]`); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'email' && el.type !== 'number') try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} } }
+  if (S.dlg?.typ === 'km' && !fokus) $('#kmin')?.focus();
+  sigSetup();
+  renderPanel();
+}
+
+function snack(text) {
+  const id = Math.random();
+  S.snack = {text, id};
+  render();
+  setTimeout(() => { if (S.snack?.id === id) { S.snack = null; const el = $('#app .snack'); if (el) el.remove(); } }, 3200);
+}
+
+/* Unterschrift */
+function sigSetup() {
+  const c = $('#sig'); if (!c) return;
+  const sc = top(), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#1F2933';
+  for (const st of sc.f.sig) { g.beginPath(); st.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (st.length === 1) g.lineTo(st[0][0] + .1, st[0][1]); g.stroke(); }
+  let cur = null;
+  const pt = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); cur = [pt(e)]; sc.f.sig.push(cur); g.beginPath(); g.moveTo(...cur[0]); };
+  c.onpointermove = e => { if (!cur) return; const p = pt(e); cur.push(p); g.lineTo(...p); g.stroke(); };
+  c.onpointerup = c.onpointercancel = () => { cur = null; };
+}
+
+/* ---------- Disposition (Panel) ---------- */
+function melde(text) { S.feed.unshift({zeit:new Date(), text}); S.feed = S.feed.slice(0, 12); }
+function renderPanel() {
+  $('#offline').checked = S.offline;
+  $('#feed').innerHTML = S.feed.length ? S.feed.map((m, i) => `<li><time>${uhr(m.zeit)}</time><span class="${i === 0 ? 'neu' : ''}">${esc(m.text)}</span></li>`).join('') : '<li><span></span><span style="color:#8ea2b5">Noch keine Meldungen. Melde dich in der App an und starte eine Tour.</span></li>';
+  const x = aktive() || tourOf(412);
+  const pts = [x.home, ...x.stopps.map(s => s.ll)];
+  const la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
+  const [a0, a1, o0, o1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)];
+  const W = 360, H = 230, P = 36, K = 1.52, sx = (W - 2 * P) / ((o1 - o0) || 1), sy = (H - 2 * P) / ((a1 - a0) || 1), s = Math.min(sx, sy / K);
+  const cx = (o0 + o1) / 2, cy = (a0 + a1) / 2;
+  const X = p => W / 2 + (p[1] - cx) * s, Y = p => H / 2 + 8 - (p[0] - cy) * s * K;
+  const fs = p => [X(p).toFixed(1), Y(p).toFixed(1)];
+  let svg = `<polyline points="${pts.map(p => fs(p).join(',')).join(' ')}" fill="none" stroke="#4a6580" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+  svg += `<rect x="${X(x.home) - 6}" y="${Y(x.home) - 6}" width="12" height="12" rx="2" fill="#8ea2b5"/><text x="${X(x.home) - 10}" y="${Y(x.home) - 8}" text-anchor="end" fill="#8ea2b5" font-size="11">Start ${esc(x.startort)}</text>`;
+  x.stopps.forEach(st => { const done = st.status === 'Erledigt', [px, py] = [X(st.ll), Y(st.ll)], right = px < W - 120;
+    svg += `<circle cx="${px}" cy="${py}" r="11" fill="${done ? '#2e7d32' : '#e7ecf2'}"/><text x="${px}" y="${py + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${done ? '#fff' : '#263749'}">${st.nr}</text><text x="${right ? px + 16 : px - 16}" y="${py + 4}" text-anchor="${right ? 'start' : 'end'}" font-size="11" fill="#e7ecf2">${esc(st.name)}</text>`; });
+  if (S.pos && x.status !== 'Abgeschlossen') svg += `<circle cx="${X(S.pos)}" cy="${Y(S.pos)}" r="16" fill="#c62828" opacity=".25"><animate attributeName="r" values="10;18;10" dur="2s" repeatCount="indefinite"/></circle><circle cx="${X(S.pos)}" cy="${Y(S.pos)}" r="7" fill="#ff5a5a" stroke="#fff" stroke-width="2"/>`;
+  $('#map').innerHTML = `<text x="12" y="20" fill="#8ea2b5" font-size="11">${esc(x.nr)} · ${esc(x.kz)} · ${esc(tourStatusDe(x.status))}</text>` + svg;
+  $('#gpsline').textContent = x.status === 'Unterwegs'
+    ? (S.offline ? `Kein Netz: ${S.gpsQ} GPS-Punkte warten auf dem Handy. Die Disposition sieht den letzten bekannten Standort${S.lastGps ? ' von ' + uhrS(S.lastGps) : ''}.` : `GPS an · letzter Punkt ${S.lastGps ? uhrS(S.lastGps) : '–'} (${S.pos[0].toFixed(4)}, ${S.pos[1].toFixed(4)})`)
+    : x.status === 'Pausiert' ? 'Pause: es wird kein Standort übertragen.' : 'GPS aus – startet erst mit „Fahrt starten“. Karte schematisch, ohne Kartenhintergrund.';
+}
+const tourStatusDe = s => ({Geplant:'Geplant', Zugewiesen:'Zugewiesen', Unterwegs:'Unterwegs', Pausiert:'Pause', Abgeschlossen:'Abgeschlossen'}[s]);
+
+/* GPS-Simulation: alle 4 s ein Punkt Richtung naechster Stopp */
+setInterval(() => {
+  const x = S && S.tours.find(z => z.status === 'Unterwegs');
+  if (!x || !S.pos) return;
+  const n = naechster(x);
+  if (n && n.status === 'Offen') { const d = [n.ll[0] - S.pos[0], n.ll[1] - S.pos[1]], f = Math.hypot(...d) < .004 ? 1 : .12; S.pos = [S.pos[0] + d[0] * f, S.pos[1] + d[1] * f]; }
+  if (S.offline) S.gpsQ++; else S.lastGps = new Date();
+  renderPanel();
+  if (S.offline && S.login && !top() && S.tab === 2) render();
+}, 4000);
+setInterval(() => { const sc = top(); if (sc?.s === 'pause') { const el = $('#pdauer'); if (el) el.textContent = dauer(tourOf(sc.id).pauseSeit); } }, 1000);
+const clock = () => { $('#clock').textContent = uhr(new Date()); };
+setInterval(clock, 15000);
+
+/* ---------- Übertragung ---------- */
+function einreihen(art, detail, wirkung) {
+  S.queue.push({id:S.seq++, art, detail, zeit:new Date(), status:'wartet', wirkung});
+  if (!S.offline) setTimeout(senden, 300);
+}
+function senden() {
+  if (S.offline) return false;
+  const q = S.queue.filter(e => e.status === 'wartet'), cm = S.chats.flatMap(c => c.msgs.filter(m => m.wartet));
+  if (!q.length && !S.gpsQ && !cm.length) return true;
+  q.forEach(e => e.status = 'sendet');
+  if (S.gpsQ) { melde(`${S.gpsQ} GPS-Punkte nachträglich empfangen (Fahrer wieder online).`); S.gpsQ = 0; S.lastGps = new Date(); }
+  cm.forEach(m => { m.wartet = false; melde(`Chat: „${m.text}“`); antwortPlanen(S.chats.find(c => c.msgs.includes(m)), m); });
+  render();
+  setTimeout(() => { q.forEach(e => { e.wirkung && e.wirkung(); }); S.queue = S.queue.filter(e => !q.includes(e)); render(); }, 1300);
+  return true;
+}
+
+/* ---------- Chat ---------- */
+function antwortPlanen(c, m) {
+  setTimeout(() => {
+    m.gelesen = true;
+    const k = Object.keys(DISPO.antw).find(k => k !== 'x' && Object.values(T).some(l => l[k] === m.text)) || 'x';
+    eingang(c, DISPO.antw[k]);
+  }, 2600);
+}
+function eingang(c, tr) {
+  const sc = top(), offen = sc?.s === 'chat' && sc.id == c.id;
+  c.msgs.push({id:S.seq++, eigen:false, tr, zeit:new Date(), orig:false});
+  if (!offen) c.ungelesen++;
+  if (S.profil.vorlesen && S.tours.some(x => x.status === 'Unterwegs')) vorlesen(S.lang === 'de' ? tr.de : tr[S.lang], true);
+  render();
+  if (!offen && S.login) snack(t('vorlesen_ansage') + ' ' + (S.lang === 'de' ? tr.de : tr[S.lang]).slice(0, 60) + '…');
+}
+function vorlesen(text, ansage) {
+  try { const u = new SpeechSynthesisUtterance((ansage ? t('vorlesen_ansage') + ' ' : '') + text); u.lang = {de:'de-DE', en:'en-GB', pl:'pl-PL'}[S.lang]; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+function chatSenden(text) {
+  const sc = top(), c = S.chats.find(c => c.id == sc.id);
+  text = text.trim(); if (!text) return;
+  const m = {id:S.seq++, eigen:true, text, zeit:new Date(), gelesen:false, wartet:S.offline};
+  c.msgs.push(m); sc.entw = '';
+  if (!S.offline) { melde(`Chat (${tourOf(c.tour).nr}): „${text}“`); antwortPlanen(c, m); }
+  render();
+}
+
+/* ---------- Aktionen ---------- */
+function online() { if (S.offline) { snack(t('server_nicht_erreichbar')); return false; } return true; }
+function push(sc) { S.stack.push(sc); render(); }
+function back(n = 1) { for (let i = 0; i < n; i++) S.stack.pop(); render(); }
+function tourStart(x, km) {
+  x.status = 'Unterwegs'; x.kmStart = km; x.kmFzg = km; S.pos = [...x.home]; S.lastGps = new Date();
+  melde(`Tour ${x.nr} gestartet · ${x.kz} · ${kmT(km)}. GPS an.`);
+  S.dlg = null; snack(t('gemeldet'));
+}
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate()); };
+
+const A = {
+  back: () => back(),
+  tab: d => { S.stack = []; S.tab = +d.i; render(); },
+  push: d => {
+    const s = d.s;
+    if (s === 'tour') return push({s, id:+d.id});
+    if (s === 'stopp') return push({s, tour:+d.tour, id:+d.id});
+    if (s === 'chat') { const c = S.chats.find(c => c.id == d.id); c.ungelesen = 0; return push({s, id:+d.id, entw:''}); }
+    if (s === 'problem') return push({s, tour:+d.tour, f:{bezug:+d.id || 0, art:'Stau', beschr:'', dauer:'', fehler:null}});
+    if (s === 'schaden') return push({s, f:{art:'Unfall', teil:'Karosserie', beschr:'', fahr:null, ort:null, ortLaeuft:false, ortText:'', fotos:[], fehler:null}});
+    if (s === 'tanken') return push({s, f:{datum:today(), datEdit:false, kraft:'Diesel', menge:'', kosten:'', km:'', stelle:'', fotos:[], grund:'', fehler:null}});
+    if (s === 'abschluss') return push({s, id:+d.id, f:{km:'', bem:'', fehler:null}});
+    if (s === 'abl') { const x = tourOf(d.tour), st = stoppOf(x, d.id);
+      return push({s, tour:x.id, id:st.id, f:{pos:st.auf.filter(a => a.art === 'Zustellung').map(a => ({nr:a.nr, kunde:a.kunde, typ:a.typ, soll:a.anzahl, anzahl:String(a.anzahl), grund:null})), bem:'', fotos:[], ls:[], fehler:null}}); }
+  },
+  ersetzen: d => { S.stack.pop(); A.push(d); },
+  pwsicht: () => { S.lf.sicht = !S.lf.sicht; render(); },
+  pwvergessen: () => { S.dlg = {typ:'info', text:t('passwort_vergessen_text')}; render(); },
+  login: () => {
+    const f = S.lf;
+    if (!f.kennung.trim() || !f.email.trim() || !f.pw) { f.fehler = t('pflichtfelder'); return render(); }
+    if (S.offline) { f.fehler = t('server_nicht_erreichbar'); return render(); }
+    f.fehler = null; f.laeuft = true; render();
+    setTimeout(() => { f.laeuft = false; S.login = true; S.tab = 0; S.stack = []; S.profil.sprache = S.lang; melde('Andrzej Nowak hat sich in der Fahrer-App angemeldet.'); render(); }, 700);
+  },
+  starten: d => {
+    const x = tourOf(d.id), andere = aktive();
+    if (andere && andere !== x) { snack(t('andere_tour_aktiv') + ' (' + andere.nr + ')'); return; }
+    S.dlg = {typ:'km', id:x.id, wert:'', fehler:null, warn:null}; render();
+  },
+  kmok: d => {
+    const dl = S.dlg, x = tourOf(dl.id), km = zahl(dl.wert);
+    if (!Number.isInteger(km) || km <= 0) { dl.fehler = t('km_ungueltig'); dl.warn = null; return render(); }
+    dl.fehler = null;
+    if (!d.trotz) {
+      if (km < x.kmFzg) { dl.warn = t('km_kleiner'); return render(); }
+      if (km > x.kmFzg + 3000) { dl.warn = t('km_sprung'); return render(); }
+    }
+    if (!online()) return;
+    if (!S.gpsOk) { S.dlg = {typ:'gps', id:x.id, km}; return render(); }
+    tourStart(x, km);
+  },
+  gpsok: () => { S.gpsOk = true; const dl = S.dlg; tourStart(tourOf(dl.id), dl.km); },
+  dlgzu: () => { S.dlg = null; render(); },
+  scrim: (d, el, e) => { if (e.target === el && S.dlg && S.dlg.typ !== 'gps') { S.dlg = null; render(); } },
+  fortsetzen: d => {
+    if (!online()) return;
+    const x = tourOf(d.id); x.status = 'Unterwegs'; S.lastGps = new Date();
+    melde(`Tour ${x.nr}: Fahrt fortgesetzt, GPS wieder an.`);
+    if (top()?.s === 'pause') S.stack.pop();
+    snack(t('gemeldet'));
+  },
+  pausieren: d => {
+    if (!online()) return;
+    const x = tourOf(d.id); x.status = 'Pausiert'; x.pauseSeit = new Date();
+    melde(`Tour ${x.nr}: Pause. Standortübertragung unterbrochen.`);
+    push({s:'pause', id:x.id});
+  },
+  stopp: d => {
+    if (!online()) return;
+    const x = tourOf(d.tour), s = stoppOf(x, d.id), now = new Date();
+    if (d.x === 'angekommen') { s.status = 'Angekommen'; s.an = now; if (S.pos) S.pos = [...s.ll]; melde(`${x.nr}: angekommen bei ${s.name}.`); }
+    if (d.x === 'entladen') { s.status = 'Entladen'; melde(`${x.nr}: ${s.name} – entladen.`); }
+    if (d.x === 'abgeschlossen') { s.status = 'Erledigt'; s.ab = now; melde(`${x.nr}: Stopp ${s.nr} (${s.name}) erledigt.`); }
+    snack(t('gemeldet'));
+  },
+  kontakt: d => { const c = S.chats.find(c => c.tour == d.id); c.ungelesen = 0; push({s:'chat', id:c.id, entw:''}); },
+  problemsenden: () => {
+    const sc = top(), f = sc.f, x = tourOf(sc.tour);
+    if (!f.beschr.trim()) { f.fehler = t('pflichtfelder'); return render(); }
+    if (f.dauer.trim()) { const n = zahl(f.dauer); if (!Number.isInteger(n) || n < 1 || n > 1440) { f.fehler = t('dauer_ungueltig'); return render(); } }
+    if (!online()) return;
+    const st = f.bezug ? stoppOf(x, f.bezug) : null;
+    melde(`Problem ${x.nr}${st ? ' · Stopp ' + st.nr : ''}: ${f.art}${f.dauer ? ', ca. ' + f.dauer + ' Min.' : ''} – „${f.beschr.trim()}“`);
+    S.stack.pop(); snack(t('problem_gemeldet'));
+  },
+  setf: d => { const f = top().f; f[d.k] = d.k === 'fahr' ? d.v === '1' : d.v === '1'; render(); },
+  gpsort: () => {
+    const f = top().f; f.ortLaeuft = true; render();
+    setTimeout(() => { const p = S.pos || [49.4521, 11.0767]; f.ort = p[0].toFixed(5) + ', ' + p[1].toFixed(5); f.ortLaeuft = false; if (top()?.f === f) render(); }, 900);
+  },
+  schadensenden: () => {
+    const f = top().f, x = aktive() || S.tours[0];
+    if (!f.beschr.trim() || f.fahr === null) { f.fehler = t('pflichtfelder'); return render(); }
+    const fahr = f.fahr, art = f.art, teil = f.teil, beschr = f.beschr.trim();
+    einreihen('w_schaden', '– ' + t({'Unfall':'schaden_unfall', 'Steinschlag':'schaden_steinschlag', 'Reifenschaden':'schaden_reifen', 'Technischer Defekt':'schaden_technik', 'Vandalismus':'schaden_vandalismus', 'Sonstiges':'schaden_sonstiges'}[art]),
+      () => melde(`Schaden ${x.kz}: ${art}, ${teil}${fahr ? '' : ' – NICHT FAHRBEREIT, Chat informiert'} – „${beschr}“`));
+    f.fotos.forEach(() => einreihen('w_schadenfoto', '– ' + art, null));
+    S.stack.pop(); snack(t(fahr ? 'gespeichert_wird_uebertragen' : 'schaden_nicht_fahrbereit_gespeichert'));
+  },
+  tankensenden: (d) => {
+    const f = top().f, x = aktive() || S.tours[0];
+    const m = zahl(f.menge), k = zahl(f.kosten), km = zahl(f.km);
+    if (!f.menge.trim() || !f.kosten.trim() || !f.km.trim() || !f.stelle.trim()) { f.fehler = t('pflichtfelder'); return render(); }
+    if (!(m > 0) || !(k >= 0) || !Number.isInteger(km)) { f.fehler = t('eingabe_ungueltig'); return render(); }
+    if (!f.fotos.length && !f.grund.trim()) { f.fehler = t('beleg_oder_grund'); return render(); }
+    if (km < x.kmFzg && !d.trotz) { S.dlg = {typ:'frage', text:t('km_kleiner') + ' ' + t('letzter_stand') + ': ' + kmT(x.kmFzg), ok:'tankentrotz', okText:t('trotzdem_speichern')}; return render(); }
+    S.dlg = null;
+    const einheit = f.kraft === 'Strom' ? 'kWh' : 'l', stelle = f.stelle.trim(), kraft = f.kraft;
+    einreihen('w_tank', `– ${String(f.menge).replace('.', ',')} ${einheit} ${kraft}`, () => melde(`Tankvorgang ${x.kz}: ${String(f.menge).replace('.', ',')} ${einheit} ${kraft}, ${k.toLocaleString('de-DE', {minimumFractionDigits:2})} €, ${stelle}, ${kmT(km)}.`));
+    f.fotos.forEach(() => einreihen('w_tankbeleg', '', null));
+    if (km > x.kmFzg) x.kmFzg = km;
+    S.stack.pop(); snack(t('gespeichert_wird_uebertragen'));
+  },
+  tankentrotz: () => A.tankensenden({trotz:1}),
+  beenden: d => {
+    const x = tourOf(d.id), f = top().f, km = zahl(f.km);
+    if (!Number.isInteger(km) || km <= 0) { f.fehler = t('km_ungueltig'); return render(); }
+    if (km < x.kmStart) { f.fehler = t('km_kleiner_start'); return render(); }
+    if (S.gpsQ) { f.fehler = t('uebertragung_offen'); return render(); }
+    if (!online()) return;
+    x.status = 'Abgeschlossen'; x.kmFzg = km; S.pos = null;
+    const offen = x.stopps.filter(s => s.status !== 'Erledigt').length;
+    melde(`Tour ${x.nr} abgeschlossen · ${kmT(km - x.kmStart)} gefahren${offen ? ` · ${offen} Stopp(s) offen geblieben` : ''}.`);
+    S.stack.pop(); snack(t('tour_beendet'));
+  },
+  jetztsenden: () => { if (!senden()) snack(t('server_nicht_erreichbar')); else if (!S.queue.length) render(); },
+  verwerfen: d => { S.dlg = {typ:'frage', text:t('verwerfen_frage'), ok:'verwerfenok', okText:t('verwerfen'), id:d.id}; render(); },
+  verwerfenok: d => { S.queue = S.queue.filter(q => q.id != d.id); S.dlg = null; render(); },
+  zumempfang: () => {
+    const sc = top(), f = sc.f;
+    for (const p of f.pos) {
+      const n = zahl(p.anzahl);
+      if (!Number.isInteger(n) || n < 0) { f.fehler = `${p.nr}: ${t('anzahl_ungueltig')} ${p.soll}.`; return render(); }
+      if (n > p.soll) { f.fehler = `${p.nr}: ${t('anzahl_zu_hoch')}`; return render(); }
+      if (n < p.soll && !p.grund) { f.fehler = `${p.nr}: ${t('ausnahmegrund_fehlt')}`; return render(); }
+      if (n === p.soll) p.grund = null;
+    }
+    f.fehler = null;
+    push({s:'empf', tour:sc.tour, id:sc.id, abl:f, f:{abw:false, name:'', sig:[], abst:[], weitere:[], fehler:null}});
+  },
+  sigweg: () => { top().f.sig = []; render(); },
+  ablabschluss: () => {
+    const sc = top(), f = sc.f, a = sc.abl, x = tourOf(sc.tour), s = stoppOf(x, sc.id);
+    if (f.abw) { if (!f.abst.length) { f.fehler = t('foto_pflicht_abwesend'); return render(); } }
+    else {
+      if (!f.name.trim()) { f.fehler = t('empfaenger_fehlt'); return render(); }
+      if (!f.sig.length && !f.weitere.length) { f.fehler = t('unterschrift_oder_foto'); return render(); }
+    }
+    const name = f.name.trim(), abw = f.abw, sum = a.pos.map(p => `${p.nr}: ${zahl(p.anzahl)}/${p.soll} ${p.typ}${p.grund ? ' (' + p.grund + ')' : ''}`).join(', ');
+    const bilder = a.fotos.length + a.ls.length + f.abst.length + f.weitere.length;
+    a.pos.forEach(p => einreihen('w_nachweis', '– ' + p.nr, null));
+    if (f.sig.length) einreihen('w_unterschrift', a.pos.map(p => p.nr).join(', '), null);
+    for (let i = 0; i < bilder; i++) einreihen('w_foto', a.pos[0].nr, null);
+    S.queue[S.queue.length - 1].wirkung = () => melde(`Ablieferungsnachweis ${s.name}: ${sum} · ${abw ? 'Empfänger nicht anwesend, Foto vom Abstellort' : 'unterschrieben von ' + name}${bilder ? ' · ' + bilder + ' Foto(s)' : ''}.`);
+    if (!S.offline) { s.status = 'Erledigt'; s.ab = new Date(); melde(`${x.nr}: Stopp ${s.nr} (${s.name}) erledigt.`); back(2); snack(t('ablieferung_fertig')); }
+    else { back(2); snack(t('nachweis_gespeichert') + ' ' + t('stopp_nicht_abgeschlossen')); }
+  },
+  fotoweg: d => { top().f[d.feld].splice(+d.i, 1); render(); },
+  senden: () => chatSenden(top().entw),
+  schnell: d => chatSenden(t(d.k)),
+  orig: d => { const m = S.chats.find(c => c.id == d.c).msgs.find(m => m.id == d.m); m.orig = !m.orig; render(); },
+  vorlesen: d => { const m = S.chats.find(c => c.id == d.c).msgs.find(m => m.id == d.m); vorlesen(S.lang !== 'de' && !m.orig ? m.tr[S.lang] : m.tr.de); },
+  spracheok: () => { S.lang = S.profil.sprache; document.documentElement.lang = S.lang; render(); snack(t('sprache_gespeichert')); },
+  rechte: () => { S.dlg = {typ:'info', titel:t('berechtigungen'), text:'In der Web-Demo nicht verfügbar. In der Android-App öffnet dieser Knopf die Einstellungen für Standort und Benachrichtigungen.'}; render(); },
+  testen: () => { S.test = 'laeuft'; render(); setTimeout(() => { S.test = S.offline ? 'fehler' : 'ok'; render(); }, 900); },
+  abmelden: () => {
+    const offen = [...S.queue.map(q => t(q.art) + ' ' + q.detail), ...(S.gpsQ ? [t('w_gps') + ': ' + S.gpsQ] : []), ...(chatQ() ? [t('w_chat') + ': ' + chatQ()] : [])];
+    S.dlg = {typ:'frage', text:(offen.length ? t('abmelden_offen') : t('abmelden_frage')), liste:offen.length ? offen : null, ok:'abmeldenok', okText:t('abmelden')}; render();
+  },
+  abmeldenok: () => { S.queue = []; S.gpsQ = 0; S.chats.forEach(c => c.msgs = c.msgs.filter(m => !m.wartet)); S.dlg = null; S.login = false; S.stack = []; S.tab = 0; melde('Fahrer hat sich abgemeldet.'); render(); }
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('#app [data-a]');
+  if (!el || el.disabled) return;
+  if (el.tagName === 'A') return;
+  if (el.dataset.a !== 'scrim') e.preventDefault();
+  A[el.dataset.a]?.(el.dataset, el, e);
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.foto) return;
+  const p = el.dataset.f; if (!p || !el.closest('#app')) return;
+  const val = el.type === 'checkbox' ? el.checked : el.value, sc = top();
+  const parts = p.split('.');
+  if (parts[0] === 'x') { S.lang = val; S.profil.sprache = val; document.documentElement.lang = val; return render(); }
+  const ziel = {d:S.dlg, f:sc?.f, l:S.lf, s:sc, p:S.profil}[parts[0]];
+  if (parts[0] === 'q' && sc?.f?.pos) { const pos = sc.f.pos[+parts[1]];
+    if (parts[2] === 'grund') { pos.grund = val || null; return render(); }
+    const vorher = zahl(pos.anzahl) < pos.soll; pos.anzahl = val;
+    if ((zahl(val) < pos.soll) !== vorher) render();
+    return; }
+  if (!ziel) return;
+  ziel[parts[1]] = val;
+  if (p === 'f.km' && sc?.s === 'abschluss') { $('#strecke').textContent = strecke(tourOf(sc.id), val); }
+  if (el.dataset.r !== undefined) render();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (!el.dataset.foto) return;
+  const sc = top(); if (!sc?.f) return;
+  for (const file of el.files) if (file.type.startsWith('image/')) sc.f[el.dataset.foto].push(URL.createObjectURL(file));
+  render();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'cin') { e.preventDefault(); chatSenden(top().entw); }
+  if (e.key === 'Enter' && e.target.closest('.login') && e.target.tagName === 'INPUT') { e.preventDefault(); A.login(); }
+  if (e.key === 'Enter' && e.target.id === 'kmin') { e.preventDefault(); A.kmok({}); }
+  if (e.key === 'Escape' && S.dlg && S.dlg.typ !== 'gps') { S.dlg = null; render(); }
+});
+
+$('#offline').addEventListener('change', e => {
+  S.offline = e.target.checked;
+  melde(S.offline ? 'Handy hat kein Netz mehr.' : 'Handy ist wieder online – gespeicherte Daten werden gesendet.');
+  if (!S.offline) setTimeout(senden, 500);
+  render();
+});
+$('#nachricht').addEventListener('click', () => {
+  const tr = DISPO.s[S.msgI++ % DISPO.s.length], c = S.chats.find(c => c.tour === (aktive()?.id || 412));
+  melde(`Disposition schreibt (${tourOf(c.tour).nr}): „${tr.de}“`);
+  if (S.offline) { renderPanel(); pendingDispo.push([c, tr]); return; }
+  eingang(c, tr);
+});
+const pendingDispo = [];
+setInterval(() => { if (S && !S.offline && pendingDispo.length) { const [c, tr] = pendingDispo.shift(); eingang(c, tr); } }, 1500);
+$('#reset').addEventListener('click', () => { const l = S.lang; S = neu(l); lastKey = null; try { speechSynthesis.cancel(); } catch (e) {} render(); });
+
+S = neu('de');
+clock();
+document.fonts?.ready?.then(() => render());
+render();
+}
+</script>
+</body>
+</html>
