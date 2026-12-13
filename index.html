@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Disposio Fahrer-App Demo</title>
-<meta name="claude:search" content="Klickbare Web-Demo einer Fahrer-App für Speditionen: Touren ansehen, Fahrt starten, Stopps abarbeiten, Ablieferung mit Unterschrift dokumentieren, Schäden und Tankvorgänge melden und mit der Disposition chatten. Die App läuft in einem Handy-Rahmen mit Beispieldaten, daneben zeigt ein Bereich, was die Disposition live sieht. Ähnlich einer Android-App-Vorschau oder einem interaktiven Prototyp.">
+<meta name="claude:search" content="Klickbare Web-Demo einer Fahrer-App für Speditionen: Touren ansehen, Fahrt starten, Stopps abarbeiten, Ablieferung mit Unterschrift dokumentieren, Schäden und Tankvorgänge melden und mit der Disposition chatten. Die App läuft allein in einem Handy-Rahmen mit Beispieldaten. Ähnlich einer Android-App-Vorschau oder einem interaktiven Prototyp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
 <style>
@@ -19,8 +19,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </head>
 <body>
 <style>
-.wrap{max-width:1240px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:start}
-.stage{position:sticky;top:20px}
+.wrap{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.stage{}
 .phone{width:390px;height:min(844px,calc(100dvh - 40px));min-height:640px;border-radius:46px;background:#0b1117;padding:11px;box-shadow:0 30px 80px #0008,inset 0 0 0 2px #2b3642}
 .screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:14px;line-height:1.43}
 .sbar{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 26px;font-size:13px;font-weight:600;background:#fff;color:var(--ink)}
@@ -36,66 +36,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <main class="wrap">
 <div class="stage"><div class="phone"><div class="screen" id="screen"><div class="sbar"><span id="clock">12:00</span><span><span class="i">signal_cellular_alt</span> <span class="i">wifi</span> <span class="i">battery_5_bar</span></span></div><div id="app" style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative"></div></div></div></div>
 
-<style>
-.panel h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:8px 0 12px;font-weight:800;color:#fff;letter-spacing:-.01em}
-.panel .lead{font-size:17px;max-width:62ch;color:#c4cfdb;margin:0 0 22px}
-.panel h2{font-size:15px;font-weight:700;color:#fff;margin:0 0 10px}
-.box{background:#1d2c3a;border:1px solid #2c3e50;border-radius:10px;padding:18px;margin-bottom:16px}
-.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.pbtn{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #3d5368;background:#253748;color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px}
-.pbtn:hover{background:#2e4459}
-.pbtn.on{background:#c62828;border-color:#c62828}
-.sw2{display:flex;align-items:center;gap:12px;min-height:44px}
-.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
-@media (max-width:1150px){.cols{grid-template-columns:minmax(0,1fr)}}
-.map{width:100%;height:auto;display:block;background:#15222e;border-radius:8px}
-.gpsline{font-size:14px;color:#c4cfdb;margin-top:8px}
-.feed{list-style:none;margin:0;padding:0;font-size:14px}
-.feed li{padding:8px 0;border-top:1px solid #2c3e50;display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
-.feed li:first-child{border-top:0}
-.feed time{color:#8ea2b5;font-variant-numeric:tabular-nums}
-.feed .neu{color:#fff}
-.steps{margin:0;padding-left:20px;color:#c4cfdb;font-size:15px}
-.steps li{margin:4px 0}
-.steps b{color:#fff;font-weight:600}
-.note{font-size:13px;color:#8ea2b5;margin:10px 0 0}
-@media (max-width:899px){.panel{padding:24px 16px 48px}}
-</style>
-<section class="panel" id="panel">
-<h1>Disposio Fahrer-App</h1>
-<p class="lead">Web-Demo der Fahrer-App aus Sprint 2. Die App läuft hier direkt im Browser, mit denselben Screens, Texten und Abläufen wie auf dem Handy. Rechts sieht man, was dabei bei der Disposition ankommt.</p>
-<div class="box">
-<h2>Demo steuern</h2>
-<div class="ctl">
-<label class="sw2"><span class="msw"><input type="checkbox" id="offline"><span></span></span> Kein Netz (Offline-Modus)</label>
-<button class="pbtn" id="nachricht"><span class="i">support_agent</span> Nachricht der Disposition</button>
-<button class="pbtn" id="reset"><span class="i">restart_alt</span> Demo zurücksetzen</button>
-</div>
-<p class="note">Alle Firmen, Touren und Personen sind Beispieldaten. Es wird nichts an einen Server gesendet, Eingaben bleiben nur in diesem Browserfenster.</p>
-</div>
-<div class="cols">
-<div class="box">
-<h2>Was die Disposition sieht</h2>
-<svg class="map" id="map" viewBox="0 0 360 230" role="img" aria-label="Schematische Karte der aktiven Tour"></svg>
-<div class="gpsline" id="gpsline"></div>
-</div>
-<div class="box">
-<h2>Meldungen an die Disposition</h2>
-<ul class="feed" id="feed"></ul>
-</div>
-</div>
-<div class="box">
-<h2>Zum Ausprobieren</h2>
-<ol class="steps">
-<li><b>Anmelden</b> – die Zugangsdaten sind schon eingetragen.</li>
-<li>Tour <b>T-2026-0412</b> öffnen und <b>Fahrt starten</b> (Kilometerstand eingeben). Das GPS läuft los, der LKW bewegt sich auf der Karte.</li>
-<li>Beim nächsten Stopp <b>Angekommen</b>, dann <b>Stopp abschließen</b>. Beim 2. Stopp im Stopp <b>Ablieferung dokumentieren</b> und unterschreiben lassen.</li>
-<li>Im <b>Chat</b> eine Schnellantwort wie „Stehe im Stau“ senden – die Disposition antwortet.</li>
-<li>Unter <b>Profil</b> die App-Sprache auf <b>Polski</b> stellen: Nachrichten der Disposition erscheinen übersetzt, „Original anzeigen“ zeigt den deutschen Text.</li>
-<li><b>Kein Netz</b> einschalten, einen <b>Schaden</b> melden und unter <b>Übertragung</b> nachsehen. Netz wieder an: alles wird nachgesendet.</li>
-</ol>
-</div>
-</section>
+
 </main>
 
 <style>
@@ -667,27 +608,7 @@ function sigSetup() {
 
 /* ---------- Disposition (Panel) ---------- */
 function melde(text) { S.feed.unshift({zeit:new Date(), text}); S.feed = S.feed.slice(0, 12); }
-function renderPanel() {
-  $('#offline').checked = S.offline;
-  $('#feed').innerHTML = S.feed.length ? S.feed.map((m, i) => `<li><time>${uhr(m.zeit)}</time><span class="${i === 0 ? 'neu' : ''}">${esc(m.text)}</span></li>`).join('') : '<li><span></span><span style="color:#8ea2b5">Noch keine Meldungen. Melde dich in der App an und starte eine Tour.</span></li>';
-  const x = aktive() || tourOf(412);
-  const pts = [x.home, ...x.stopps.map(s => s.ll)];
-  const la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
-  const [a0, a1, o0, o1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)];
-  const W = 360, H = 230, P = 36, K = 1.52, sx = (W - 2 * P) / ((o1 - o0) || 1), sy = (H - 2 * P) / ((a1 - a0) || 1), s = Math.min(sx, sy / K);
-  const cx = (o0 + o1) / 2, cy = (a0 + a1) / 2;
-  const X = p => W / 2 + (p[1] - cx) * s, Y = p => H / 2 + 8 - (p[0] - cy) * s * K;
-  const fs = p => [X(p).toFixed(1), Y(p).toFixed(1)];
-  let svg = `<polyline points="${pts.map(p => fs(p).join(',')).join(' ')}" fill="none" stroke="#4a6580" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>`;
-  svg += `<rect x="${X(x.home) - 6}" y="${Y(x.home) - 6}" width="12" height="12" rx="2" fill="#8ea2b5"/><text x="${X(x.home) - 10}" y="${Y(x.home) - 8}" text-anchor="end" fill="#8ea2b5" font-size="11">Start ${esc(x.startort)}</text>`;
-  x.stopps.forEach(st => { const done = st.status === 'Erledigt', [px, py] = [X(st.ll), Y(st.ll)], right = px < W - 120;
-    svg += `<circle cx="${px}" cy="${py}" r="11" fill="${done ? '#2e7d32' : '#e7ecf2'}"/><text x="${px}" y="${py + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${done ? '#fff' : '#263749'}">${st.nr}</text><text x="${right ? px + 16 : px - 16}" y="${py + 4}" text-anchor="${right ? 'start' : 'end'}" font-size="11" fill="#e7ecf2">${esc(st.name)}</text>`; });
-  if (S.pos && x.status !== 'Abgeschlossen') svg += `<circle cx="${X(S.pos)}" cy="${Y(S.pos)}" r="16" fill="#c62828" opacity=".25"><animate attributeName="r" values="10;18;10" dur="2s" repeatCount="indefinite"/></circle><circle cx="${X(S.pos)}" cy="${Y(S.pos)}" r="7" fill="#ff5a5a" stroke="#fff" stroke-width="2"/>`;
-  $('#map').innerHTML = `<text x="12" y="20" fill="#8ea2b5" font-size="11">${esc(x.nr)} · ${esc(x.kz)} · ${esc(tourStatusDe(x.status))}</text>` + svg;
-  $('#gpsline').textContent = x.status === 'Unterwegs'
-    ? (S.offline ? `Kein Netz: ${S.gpsQ} GPS-Punkte warten auf dem Handy. Die Disposition sieht den letzten bekannten Standort${S.lastGps ? ' von ' + uhrS(S.lastGps) : ''}.` : `GPS an · letzter Punkt ${S.lastGps ? uhrS(S.lastGps) : '–'} (${S.pos[0].toFixed(4)}, ${S.pos[1].toFixed(4)})`)
-    : x.status === 'Pausiert' ? 'Pause: es wird kein Standort übertragen.' : 'GPS aus – startet erst mit „Fahrt starten“. Karte schematisch, ohne Kartenhintergrund.';
-}
+function renderPanel() {}
 const tourStatusDe = s => ({Geplant:'Geplant', Zugewiesen:'Zugewiesen', Unterwegs:'Unterwegs', Pausiert:'Pause', Abgeschlossen:'Abgeschlossen'}[s]);
 
 /* GPS-Simulation: alle 4 s ein Punkt Richtung naechster Stopp */
@@ -962,21 +883,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.dlg && S.dlg.typ !== 'gps') { S.dlg = null; render(); }
 });
 
-$('#offline').addEventListener('change', e => {
-  S.offline = e.target.checked;
-  melde(S.offline ? 'Handy hat kein Netz mehr.' : 'Handy ist wieder online – gespeicherte Daten werden gesendet.');
-  if (!S.offline) setTimeout(senden, 500);
-  render();
-});
-$('#nachricht').addEventListener('click', () => {
-  const tr = DISPO.s[S.msgI++ % DISPO.s.length], c = S.chats.find(c => c.tour === (aktive()?.id || 412));
-  melde(`Disposition schreibt (${tourOf(c.tour).nr}): „${tr.de}“`);
-  if (S.offline) { renderPanel(); pendingDispo.push([c, tr]); return; }
-  eingang(c, tr);
-});
 const pendingDispo = [];
-setInterval(() => { if (S && !S.offline && pendingDispo.length) { const [c, tr] = pendingDispo.shift(); eingang(c, tr); } }, 1500);
-$('#reset').addEventListener('click', () => { const l = S.lang; S = neu(l); lastKey = null; try { speechSynthesis.cancel(); } catch (e) {} render(); });
 
 S = neu('de');
 clock();
